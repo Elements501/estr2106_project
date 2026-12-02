@@ -1,0 +1,149 @@
+/*
+ * CSCI2720/ESTR2106 Course Project - CourtSide HK
+ * @group   Group [GROUP_NO]
+ * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ *
+ * React wrapper around Leaflet + OpenStreetMap tiles (free, no API key).
+ * Leaflet itself is loaded by index.html as the global `L`.
+ * Markers are custom pins showing each venue's number of events; popups contain normal
+ * <a href="/locations/:id"> links, which the router turns into SPA navigation.
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { RefPoint } from '../types';
+import { escapeHtml } from '../utils/format';
+
+declare global {
+  interface Window {
+    L?: any;
+  }
+}
+
+export interface MapMarker {
+  id: string;
+  lat: number;
+  lng: number;
+  title: string;
+  subtitle?: string;
+  count?: number;
+  href?: string;
+}
+
+interface Props {
+  markers: MapMarker[];
+  reference?: RefPoint | null;
+  radiusKm?: number | null;
+  activeId?: string | null;
+  height?: number | string;
+  zoom?: number;
+  className?: string;
+  label?: string;
+}
+
+const HK_CENTER: [number, number] = [22.35, 114.15];
+
+export function LeafletMap({ markers, reference, radiusKm, activeId, height = 420, zoom = 11, className = '', label = 'Map' }: Props) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<any>(null);
+  const layer = useRef<any>(null);
+  const markerRefs = useRef<Map<string, any>>(new Map());
+  const [failed, setFailed] = useState(false);
+
+  // create the map once
+  useEffect(() => {
+    const L = window.L;
+    if (!L || !el.current) {
+      setFailed(true);
+      return;
+    }
+    const m = L.map(el.current, { zoomControl: true, scrollWheelZoom: true, attributionControl: true }).setView(HK_CENTER, zoom);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    }).addTo(m);
+    map.current = m;
+    layer.current = L.layerGroup().addTo(m);
+    // the container may change size when the layout reflows (sidebar, mobile)
+    const ro = new ResizeObserver(() => m.invalidateSize());
+    ro.observe(el.current);
+    return () => {
+      ro.disconnect();
+      m.remove();
+      map.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // (re)draw markers, reference point and radius
+  useEffect(() => {
+    const L = window.L;
+    const m = map.current;
+    if (!L || !m) return;
+    layer.current.clearLayers();
+    markerRefs.current.clear();
+
+    const bounds: [number, number][] = [];
+    if (reference) {
+      if (radiusKm) {
+        L.circle([reference.lat, reference.lng], {
+          radius: radiusKm * 1000,
+          className: 'radius-circle',
+          color: '#0f766e',
+          weight: 1.5,
+          dashArray: '6 6',
+          fillOpacity: 0.06,
+        }).addTo(layer.current);
+      }
+      L.marker([reference.lat, reference.lng], {
+        icon: L.divIcon({ className: 'ref-icon', html: '<span class="ref-dot"></span>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+        keyboard: false,
+        zIndexOffset: -100,
+      })
+        .bindTooltip(`Distances from: ${escapeHtml(reference.label)}`, { direction: 'top', offset: [0, -8] })
+        .addTo(layer.current);
+    }
+
+    for (const mk of markers) {
+      const html = `<span class="pin"><span class="pin-count">${mk.count ?? ''}</span></span>`;
+      const marker = L.marker([mk.lat, mk.lng], {
+        title: mk.title,
+        alt: mk.title,
+        riseOnHover: true,
+        icon: L.divIcon({ className: 'pin-icon', html, iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36] }),
+      });
+      const popup = `<div class="map-popup">
+          <strong>${escapeHtml(mk.title)}</strong>
+          ${mk.subtitle ? `<span>${escapeHtml(mk.subtitle)}</span>` : ''}
+          ${mk.href ? `<a href="${escapeHtml(mk.href)}">Open venue &rarr;</a>` : ''}
+        </div>`;
+      marker.bindPopup(popup).addTo(layer.current);
+      markerRefs.current.set(mk.id, marker);
+      bounds.push([mk.lat, mk.lng]);
+    }
+
+    if (bounds.length === 1) m.setView(bounds[0], Math.max(zoom, 15));
+    else if (bounds.length > 1) m.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+  }, [markers, reference, radiusKm, zoom]);
+
+  // highlight the marker of the hovered table row
+  useEffect(() => {
+    markerRefs.current.forEach((mk, id) => {
+      const node = mk.getElement?.();
+      if (node) node.classList.toggle('pin-active', id === activeId);
+      if (id === activeId) mk.setZIndexOffset(1000);
+      else mk.setZIndexOffset(0);
+    });
+  }, [activeId, markers]);
+
+  return (
+    <div className={`map-frame ${className}`} style={{ height }}>
+      {failed ? (
+        <div className="map-fallback">
+          <strong>Map unavailable</strong>
+          <span>The map library could not be loaded. Check the internet connection and reload.</span>
+        </div>
+      ) : (
+        <div ref={el} className="map-canvas" role="region" aria-label={label} />
+      )}
+    </div>
+  );
+}

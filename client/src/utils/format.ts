@@ -1,0 +1,70 @@
+/*
+ * CSCI2720/ESTR2106 Course Project - CourtSide HK
+ * @group   Group [GROUP_NO]
+ * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ *
+ * Formatting helpers and the haversine distance formula.
+ */
+import type { EventItem } from '../types';
+
+/** Great-circle distance in km between two WGS84 points. */
+export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+export const formatKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-HK', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+export function formatDate(ymd: string): string {
+  if (!ymd) return '';
+  const d = new Date(`${ymd}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return ymd;
+  return d.toLocaleDateString('en-HK', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function timeAgo(iso: string): string {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)} d ago`;
+  return formatDateTime(iso);
+}
+
+export function eventDates(e: EventItem): string {
+  if (e.startDate && e.endDate && e.endDate !== e.startDate) return `${formatDate(e.startDate)} – ${formatDate(e.endDate)}`;
+  return formatDate(e.startDate) || 'Date to be confirmed';
+}
+
+export function eventTimes(e: EventItem): string {
+  if (e.startTime && e.endTime) return `${e.startTime}–${e.endTime}`;
+  return e.startTime || '';
+}
+
+export function eventAge(e: EventItem): string {
+  if (e.minAge !== null && e.maxAge !== null) return e.minAge === e.maxAge ? `Age ${e.minAge}` : `Age ${e.minAge}–${e.maxAge}`;
+  if (e.minAge !== null) return `Age ${e.minAge}+`;
+  if (e.maxAge !== null) return `Up to age ${e.maxAge}`;
+  return '';
+}
+
+export const eventFee = (e: EventItem) => (e.fee === null ? '' : e.fee === 0 ? 'Free' : `HK$${e.fee}`);
+
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+}
+
+export function plural(n: number, word: string, pluralWord = `${word}s`) {
+  return `${n} ${n === 1 ? word : pluralWord}`;
+}

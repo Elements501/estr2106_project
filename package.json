@@ -1,0 +1,23 @@
+{
+  "name": "courtside-hk",
+  "version": "1.0.0",
+  "description": "CSCI2720/ESTR2106 course project - CourtSide HK: LCSD sports venues and activities explorer (SPA)",
+  "private": true,
+  "main": "server/server.js",
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "venues:list": "node scripts/preprocess.js --list",
+    "venues:suggest": "node scripts/preprocess.js --suggest",
+    "preprocess": "node scripts/preprocess.js",
+    "import": "node scripts/import.js",
+    "setup": "node scripts/preprocess.js && node scripts/import.js",
+    "members": "node scripts/set-members.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}

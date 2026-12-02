@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  CSCI2720/ESTR2106 Course Project - CourtSide HK
+  @group   Group [GROUP_NO]
+  @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+
+  The single HTML page of the SPA. Every URL of the app is served this file; the React
+  router then renders the right view without reloading the page.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ec" />
+    <meta name="description" content="CourtSide HK - explore LCSD sports venues and activities in Hong Kong" />
+    <title>CourtSide HK</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // apply the saved / system theme before first paint (no flash of the wrong theme)
+      (function () {
+        var mode = 'system';
+        try { mode = localStorage.getItem('courtside-theme') || 'system'; } catch (e) {}
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Inter:wght@400;500;600&display=swap" />
+    <!-- Leaflet (BSD-2) for maps, with OpenStreetMap tiles - free, no API key -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>CourtSide HK needs JavaScript enabled.</noscript>
+    <script type="module" src="/app/main.js"></script>
+  </body>
+</html>
