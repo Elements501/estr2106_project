@@ -3,16 +3,18 @@
  * @group   Group [GROUP_NO]
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
- * One event (activity) card with the extra features:
- *  - like button (Facebook-style, count visible to everyone)
+ * Events shown as a fixtures list, with the extra features:
+ *  - like button (Facebook-style, count visible to everyone), drawn as a ball
  *  - booking button (book / cancel, capacity = the programme's quota)
+ * FixtureList groups rows under date headers; each row expands to the full details.
  */
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { useToast } from '../state/toast';
 import type { EventItem } from '../types';
 import { eventAge, eventDates, eventFee, eventTimes } from '../utils/format';
 import { Icon } from './Icon';
+import { ActivityChip } from './Pictogram';
 
 export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e: EventItem) => void }) {
   const toast = useToast();
@@ -25,7 +27,7 @@ export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e
     onChange(optimistic);
     if (!event.liked) {
       setPop(true);
-      window.setTimeout(() => setPop(false), 450);
+      window.setTimeout(() => setPop(false), 300);
     }
     try {
       const r = await api.toggleLike(event.id);
@@ -44,19 +46,25 @@ export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e
       onClick={toggle}
       disabled={busy}
       aria-pressed={event.liked}
-      aria-label={event.liked ? 'Unlike' : 'Like'}
+      aria-label={`${event.liked ? 'Unlike' : 'Like'} (${event.likeCount} likes)`}
+      title={event.liked ? 'Liked' : 'Like'}
     >
-      <Icon name="heart" filled={event.liked} />
-      <span>{event.likeCount}</span>
-      <span className="like-word">{event.liked ? 'Liked' : 'Like'}</span>
+      <span className="like-ball" aria-hidden="true">
+        <Icon name="ball" size={16} />
+      </span>
+      <span className="like-count">{event.likeCount}</span>
     </button>
   );
 }
 
-export function BookButton({ event, onChange }: { event: EventItem; onChange: (e: EventItem) => void }) {
+export function isFull(e: EventItem) {
+  return e.capacity !== null && e.bookingCount >= e.capacity && !e.booked;
+}
+
+export function BookButton({ event, onChange, block = false }: { event: EventItem; onChange: (e: EventItem) => void; block?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const full = event.capacity !== null && event.bookingCount >= event.capacity && !event.booked;
+  const full = isFull(event);
   const toggle = async () => {
     setBusy(true);
     try {
@@ -67,7 +75,7 @@ export function BookButton({ event, onChange }: { event: EventItem; onChange: (e
       } else {
         const r = await api.book(event.id);
         onChange({ ...event, booked: true, bookingCount: r.bookingCount });
-        toast('Booked! See it under "My bookings".');
+        toast('Booked. It is listed under My bookings.');
       }
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -75,10 +83,18 @@ export function BookButton({ event, onChange }: { event: EventItem; onChange: (e
       setBusy(false);
     }
   };
+  const cls = full ? 'btn-full' : event.booked ? 'btn-booked' : 'btn-primary';
   return (
-    <button type="button" className={`btn btn-sm ${event.booked ? 'btn-ghost' : 'btn-primary'}`} onClick={toggle} disabled={busy || full}>
-      <Icon name="ticket" size={15} />
-      {full ? 'Fully booked' : event.booked ? 'Cancel booking' : 'Book a place'}
+    <button
+      type="button"
+      className={`btn btn-sm book-btn ${cls} ${block ? 'btn-block' : ''}`}
+      onClick={toggle}
+      disabled={busy || full}
+      aria-label={full ? 'Fully booked' : event.booked ? `Booked. Cancel booking for ${event.title}` : `Book a place: ${event.title}`}
+    >
+      {event.booked && <Icon name="check" size={15} />}
+      <span className="book-label">{full ? 'Full' : event.booked ? 'Booked' : 'Book'}</span>
+      {event.booked && <span className="book-cancel">Cancel</span>}
     </button>
   );
 }
@@ -88,49 +104,47 @@ export function capacityText(e: EventItem) {
   return `${e.bookingCount} / ${e.capacity} booked`;
 }
 
-export function EventCard({ event, onChange, showVenue = false }: { event: EventItem; onChange: (e: EventItem) => void; showVenue?: boolean }) {
-  const facts = [eventAge(event), event.targetGroup, eventFee(event)].filter(Boolean);
+/** Places column: booked / capacity, flagged "few left" under 20% remaining. */
+function Places({ e }: { e: EventItem }) {
+  if (e.capacity === null) return <span className="places">{e.bookingCount} booked</span>;
+  const left = e.capacity - e.bookingCount;
+  const few = left > 0 && left <= Math.max(1, Math.ceil(e.capacity * 0.2));
   return (
-    <article className="event-card">
-      <div className="event-top">
-        {event.activityType && <span className="tag tag-accent">{event.activityType}</span>}
-        {event.enrolMethod && <span className="tag">{event.enrolMethod}</span>}
-      </div>
-      <h3 className="event-title">{event.title}</h3>
-      {showVenue && (
-        <a className="event-venue" href={`/locations/${event.venueId}`}>
-          <Icon name="pin" size={15} /> {event.venueName}
-        </a>
-      )}
-      <dl className="event-meta">
-        <div>
-          <dt>
-            <Icon name="calendar" size={15} />
-            <span className="sr-only">Dates</span>
-          </dt>
-          <dd>
-            {eventDates(event)}
-            {event.days && <span className="muted"> · {event.days}</span>}
-          </dd>
-        </div>
-        {eventTimes(event) && (
-          <div>
-            <dt>
-              <Icon name="clock" size={15} />
-              <span className="sr-only">Time</span>
-            </dt>
-            <dd>{eventTimes(event)}</dd>
+    <span className={`places ${few ? 'few' : ''} ${left <= 0 ? 'none' : ''}`}>
+      <span className="places-num">
+        {e.bookingCount}/{e.capacity}
+      </span>
+      <span className="places-word">{left <= 0 ? 'full' : few ? 'few left' : 'booked'}</span>
+    </span>
+  );
+}
+
+const dateHead = (ymd: string) => {
+  const d = new Date(`${ymd}T00:00:00`);
+  if (!ymd || Number.isNaN(d.getTime())) return 'Date to be confirmed';
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/** The full facts of one event (used in the expanded row and the lucky draw). */
+export function EventDetail({ event, showVenue = true }: { event: EventItem; showVenue?: boolean }) {
+  const rows: [string, ReactNode][] = [
+    ['Dates', `${eventDates(event)}${event.days ? ` · ${event.days}` : ''}`],
+    ['Time', eventTimes(event) || '—'],
+    ['Who', [eventAge(event), event.targetGroup].filter(Boolean).join(' · ') || '—'],
+    ['Fee', eventFee(event) || '—'],
+    ['Enrolment', event.enrolMethod || '—'],
+    ['Code', <span className="mono">{event.activityNo}</span>],
+  ];
+  if (showVenue) rows.unshift(['Venue', <a href={`/locations/${event.venueId}`}>{event.venueName}</a>]);
+  return (
+    <div className="event-detail">
+      <dl className="facts">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
           </div>
-        )}
-        {facts.length > 0 && (
-          <div>
-            <dt>
-              <Icon name="users" size={15} />
-              <span className="sr-only">Who</span>
-            </dt>
-            <dd>{facts.join(' · ')}</dd>
-          </div>
-        )}
+        ))}
       </dl>
       {event.description && (
         <p className="event-desc">
@@ -143,19 +157,96 @@ export function EventCard({ event, onChange, showVenue = false }: { event: Event
           )}
         </p>
       )}
-      <div className="event-presenter">
+      <p className="event-presenter">
         Presented by <strong>{event.presenter}</strong>
-      </div>
-      <div className="event-actions">
-        <LikeButton event={event} onChange={onChange} />
-        <span className="capacity">{capacityText(event)}</span>
-        <BookButton event={event} onChange={onChange} />
         {event.url && (
-          <a className="icon-btn" href={event.url} target="_blank" rel="noopener noreferrer" title="Open on LCSD SmartPLAY" aria-label="Open on LCSD SmartPLAY">
-            <Icon name="external" />
-          </a>
+          <>
+            {' · '}
+            <a href={event.url} target="_blank" rel="noopener noreferrer">
+              LCSD SmartPLAY page <Icon name="external" size={13} />
+            </a>
+          </>
         )}
+      </p>
+    </div>
+  );
+}
+
+export function FixtureRow({ event, onChange, showVenue = true, showDate = false }: { event: EventItem; onChange: (e: EventItem) => void; showVenue?: boolean; showDate?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const multi = event.endDate && event.endDate !== event.startDate;
+  return (
+    <li className={`fixture ${open ? 'open' : ''} ${event.booked ? 'is-booked' : ''}`}>
+      <div className="fixture-row">
+        <div className="fx-time">
+          {showDate && <span className="fx-date">{dateHead(event.startDate)}</span>}
+          <span className="fx-clock">{event.startTime || '—'}</span>
+          {event.endTime && <span className="fx-end">{event.endTime}</span>}
+        </div>
+        <div className="fx-main">
+          <button type="button" className="fx-title" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+            {event.title}
+            <Icon name={open ? 'up' : 'down'} size={14} />
+          </button>
+          <div className="fx-sub">
+            <ActivityChip type={event.activityType} />
+            {showVenue && (
+              <a className="fx-venue" href={`/locations/${event.venueId}`}>
+                {event.venueName}
+              </a>
+            )}
+            {multi && <span className="fx-run">until {dateHead(event.endDate).replace(/^\w+ /, '')}</span>}
+          </div>
+        </div>
+        <div className="fx-fee">{eventFee(event) || '—'}</div>
+        <Places e={event} />
+        <div className="fx-actions">
+          <LikeButton event={event} onChange={onChange} />
+          <BookButton event={event} onChange={onChange} />
+        </div>
       </div>
-    </article>
+      {open && (
+        <div className="fixture-detail" id={id}>
+          <EventDetail event={event} showVenue={false} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Fixtures grouped by start date (when sorted by date), or a flat list with dates. */
+export function FixtureList({ events, onChange, showVenue = true, grouped = true }: { events: EventItem[]; onChange: (e: EventItem) => void; showVenue?: boolean; grouped?: boolean }) {
+  if (!grouped) {
+    return (
+      <ul className="fixtures">
+        {events.map((e) => (
+          <FixtureRow key={e.id} event={e} onChange={onChange} showVenue={showVenue} showDate />
+        ))}
+      </ul>
+    );
+  }
+  const groups: { day: string; items: EventItem[] }[] = [];
+  for (const e of events) {
+    const last = groups[groups.length - 1];
+    if (last && last.day === e.startDate) last.items.push(e);
+    else groups.push({ day: e.startDate, items: [e] });
+  }
+  return (
+    <div className="fixtures-groups">
+      {groups.map((g) => (
+        <section key={g.day} className="fixture-day" aria-label={dateHead(g.day)}>
+          <h3 className="day-head">
+            <span>{dateHead(g.day)}</span>
+            <span className="day-count">{g.items.length}</span>
+          </h3>
+          <ul className="fixtures">
+            {g.items.map((e) => (
+              <FixtureRow key={e.id} event={e} onChange={onChange} showVenue={showVenue} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }

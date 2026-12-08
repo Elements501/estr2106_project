@@ -130,7 +130,7 @@ export default function AdminLocationsView() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Admin"
+       
         title="Manage venues"
         actions={
           <button className="btn btn-primary" onClick={() => setEditing('new')}>

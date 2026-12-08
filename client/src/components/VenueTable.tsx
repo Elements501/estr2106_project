@@ -5,6 +5,7 @@
  *
  * Locations table: each name links to its single-location view; columns are sortable by
  * name, district, distance and number of events (click a header; click again to reverse).
+ * The jersey number button selects the venue on the map (the teal selection line).
  */
 import { useState } from 'react';
 import { useData, type VenueWithDistance } from '../state/data';
@@ -48,12 +49,23 @@ export function FavButton({ id, isFavourite, compact = false }: { id: string; is
 const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: 'name', label: 'Venue' },
   { key: 'district', label: 'District', className: 'col-district' },
-  { key: 'distance', label: 'Distance', className: 'num' },
-  { key: 'events', label: 'Events', className: 'num' },
+  { key: 'distance', label: 'Distance', className: 'num col-distance' },
+  { key: 'events', label: 'Events', className: 'num col-events' },
 ];
 
-export function VenueTable({ rows, onHover }: { rows: VenueWithDistance[]; onHover?: (id: string | null) => void }) {
-  const { filters, setFilters, ref } = useData();
+export function VenueTable({
+  rows,
+  onHover,
+  selectedId,
+  onSelect,
+}: {
+  rows: VenueWithDistance[];
+  onHover?: (id: string | null) => void;
+  selectedId?: string | null;
+  onSelect?: (id: string | null) => void;
+}) {
+  const { filters, setFilters, ref, jersey, venues } = useData();
+  const maxEvents = Math.max(1, ...venues.map((v) => v.eventCount));
 
   const sortBy = (key: SortKey) => {
     if (filters.sortKey === key) setFilters({ sortDir: filters.sortDir === 'asc' ? 'desc' : 'asc' });
@@ -65,8 +77,8 @@ export function VenueTable({ rows, onHover }: { rows: VenueWithDistance[]; onHov
       <table className="table venue-table">
         <thead>
           <tr>
-            <th className="col-fav">
-              <span className="sr-only">Favourite</span>
+            <th className="col-no">
+              <span className="sr-only">Number (select on map)</span>
             </th>
             {COLUMNS.map((c) => {
               const on = filters.sortKey === c.key;
@@ -79,31 +91,60 @@ export function VenueTable({ rows, onHover }: { rows: VenueWithDistance[]; onHov
                 </th>
               );
             })}
+            <th className="col-fav">
+              <span className="sr-only">Favourite</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((v) => (
-            <tr key={v.id} onMouseEnter={() => onHover?.(v.id)} onMouseLeave={() => onHover?.(null)}>
-              <td className="col-fav">
-                <FavButton id={v.id} isFavourite={v.isFavourite} compact />
-              </td>
-              <td>
-                <a className="venue-link" href={`/locations/${v.id}`}>
-                  {v.name}
-                </a>
-                <div className="cell-sub only-mobile">{v.district}</div>
-              </td>
-              <td className="col-district">
-                <span className="tag">{v.district}</span>
-              </td>
-              <td className="num" title={`from ${ref.label}`}>
-                {formatKm(v.distance)}
-              </td>
-              <td className="num">
-                <span className="count-badge">{v.eventCount}</span>
-              </td>
-            </tr>
-          ))}
+          {rows.map((v) => {
+            const num = String(jersey.get(v.id) ?? 0).padStart(2, '0');
+            const selected = v.id === selectedId;
+            return (
+              <tr
+                key={v.id}
+                data-venue={v.id}
+                aria-selected={selected}
+                className={selected ? 'selected' : ''}
+                onMouseEnter={() => onHover?.(v.id)}
+                onMouseLeave={() => onHover?.(null)}
+              >
+                <td className="col-no">
+                  <button
+                    type="button"
+                    className="jersey"
+                    aria-pressed={selected}
+                    aria-label={`${selected ? 'Deselect' : 'Show'} ${v.name} on the map`}
+                    title="Show on map"
+                    onClick={() => onSelect?.(selected ? null : v.id)}
+                  >
+                    {num}
+                  </button>
+                </td>
+                <td>
+                  <a className="venue-link" href={`/locations/${v.id}`}>
+                    {v.name}
+                  </a>
+                  <div className="cell-sub only-mobile">
+                    {v.district} · {formatKm(v.distance)}
+                  </div>
+                </td>
+                <td className="col-district">{v.district}</td>
+                <td className="num col-distance" title={`from ${ref.label}`}>
+                  {formatKm(v.distance)}
+                </td>
+                <td className="num col-events">
+                  <span className="extent" aria-hidden="true">
+                    <span style={{ width: `${(v.eventCount / maxEvents) * 100}%` }} />
+                  </span>
+                  {v.eventCount}
+                </td>
+                <td className="col-fav">
+                  <FavButton id={v.id} isFavourite={v.isFavourite} compact />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

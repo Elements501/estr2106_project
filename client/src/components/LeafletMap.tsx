@@ -25,6 +25,8 @@ export interface MapMarker {
   title: string;
   subtitle?: string;
   count?: number;
+  /** jersey number shown on the ball pin (stable per venue) */
+  num?: number;
   href?: string;
 }
 
@@ -37,16 +39,25 @@ interface Props {
   zoom?: number;
   className?: string;
   label?: string;
+  /** called once with the Leaflet map (the selection line listens to its move events) */
+  onMap?: (map: any) => void;
+  /** pin clicked */
+  onPick?: (id: string) => void;
 }
 
 const HK_CENTER: [number, number] = [22.35, 114.15];
 
-export function LeafletMap({ markers, reference, radiusKm, activeId, height = 420, zoom = 11, className = '', label = 'Map' }: Props) {
+export function LeafletMap({ markers, reference, radiusKm, activeId, height = 420, zoom = 11, className = '', label = 'Map', onMap, onPick }: Props) {
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const layer = useRef<any>(null);
   const markerRefs = useRef<Map<string, any>>(new Map());
   const [failed, setFailed] = useState(false);
+  // re-fit the markers when the container resizes, until the user moves the map themselves
+  const fitRef = useRef<(() => void) | null>(null);
+  const userMoved = useRef(false);
 
   // create the map once
   useEffect(() => {
@@ -61,10 +72,18 @@ export function LeafletMap({ markers, reference, radiusKm, activeId, height = 42
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     }).addTo(m);
     map.current = m;
+    onMap?.(m);
     layer.current = L.layerGroup().addTo(m);
     // the container may change size when the layout reflows (sidebar, mobile)
-    const ro = new ResizeObserver(() => m.invalidateSize());
+    const ro = new ResizeObserver(() => {
+      m.invalidateSize();
+      if (!userMoved.current) fitRef.current?.();
+    });
     ro.observe(el.current);
+    const moved = () => (userMoved.current = true);
+    m.on('dragstart', moved);
+    el.current.addEventListener('wheel', moved, { passive: true });
+    m.getContainer().querySelector('.leaflet-control-zoom')?.addEventListener('click', moved);
     return () => {
       ro.disconnect();
       m.remove();
@@ -87,10 +106,10 @@ export function LeafletMap({ markers, reference, radiusKm, activeId, height = 42
         L.circle([reference.lat, reference.lng], {
           radius: radiusKm * 1000,
           className: 'radius-circle',
-          color: '#0f766e',
-          weight: 1.5,
-          dashArray: '6 6',
-          fillOpacity: 0.06,
+          color: getComputedStyle(document.documentElement).getPropertyValue('--teal').trim() || '#2cc4b2',
+          weight: 2,
+          dashArray: '8 6',
+          fillOpacity: 0.05,
         }).addTo(layer.current);
       }
       L.marker([reference.lat, reference.lng], {
@@ -103,25 +122,36 @@ export function LeafletMap({ markers, reference, radiusKm, activeId, height = 42
     }
 
     for (const mk of markers) {
-      const html = `<span class="pin"><span class="pin-count">${mk.count ?? ''}</span></span>`;
+      const html = `<span class="pin">${mk.num !== undefined ? String(mk.num).padStart(2, '0') : ''}</span>`;
       const marker = L.marker([mk.lat, mk.lng], {
         title: mk.title,
         alt: mk.title,
         riseOnHover: true,
-        icon: L.divIcon({ className: 'pin-icon', html, iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36] }),
+        icon: L.divIcon({ className: 'pin-icon', html, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -18] }),
       });
       const popup = `<div class="map-popup">
           <strong>${escapeHtml(mk.title)}</strong>
           ${mk.subtitle ? `<span>${escapeHtml(mk.subtitle)}</span>` : ''}
-          ${mk.href ? `<a href="${escapeHtml(mk.href)}">Open venue &rarr;</a>` : ''}
+          ${mk.href ? `<a href="${escapeHtml(mk.href)}">Open venue</a>` : ''}
         </div>`;
       marker.bindPopup(popup).addTo(layer.current);
+      marker.on('click', () => pickRef.current?.(mk.id));
+      marker.getElement?.()?.setAttribute('data-venue', mk.id);
       markerRefs.current.set(mk.id, marker);
       bounds.push([mk.lat, mk.lng]);
     }
 
-    if (bounds.length === 1) m.setView(bounds[0], Math.max(zoom, 15));
-    else if (bounds.length > 1) m.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+    fitRef.current = () => {
+      if (bounds.length === 1) m.setView(bounds[0], Math.max(zoom, 15));
+      else if (bounds.length > 1) {
+        // frame the pins inside the part of the map that is on screen (a sticky pane can start below the fold's top)
+        const rect = el.current?.getBoundingClientRect();
+        const hidden = rect && rect.top < window.innerHeight * 0.6 ? Math.max(0, Math.min(rect.height - 240, rect.bottom - window.innerHeight)) : 0;
+        m.fitBounds(bounds, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + hidden], maxZoom: 15 });
+      }
+    };
+    userMoved.current = false;
+    fitRef.current();
   }, [markers, reference, radiusKm, zoom]);
 
   // highlight the marker of the hovered table row

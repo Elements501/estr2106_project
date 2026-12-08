@@ -9,11 +9,17 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.187.0",
     "esbuild": "^0.24.2",
+    "pixi-filters": "^6.1.5",
+    "pixi.js": "^8.23.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "three": "^0.187.0",
     "typescript": "^5.6.3"
   }
 }

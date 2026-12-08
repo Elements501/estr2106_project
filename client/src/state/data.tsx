@@ -35,6 +35,8 @@ interface DataState {
   districts: string[];
   filtered: VenueWithDistance[];
   withDistance: (v: Venue) => VenueWithDistance;
+  /** stable jersey number per venue (alphabetical, 1..n), shared by table rows and map pins */
+  jersey: Map<string, number>;
 }
 
 export const CUHK: RefPoint = { lat: 22.4196, lng: 114.2068, label: 'CUHK' };
@@ -115,6 +117,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [ref]
   );
 
+  const jersey = useMemo(() => new Map([...venues].sort((a, b) => a.name.localeCompare(b.name)).map((v, i) => [v.id, i + 1])), [venues]);
+
   const districts = useMemo(() => [...new Set(venues.map((v) => v.district))].sort(), [venues]);
 
   const filtered = useMemo(() => {
@@ -152,8 +156,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       districts,
       filtered,
       withDistance,
+      jersey,
     }),
-    [venues, meta, loading, error, reload, reloadMeta, setFavourite, filters, setFilters, resetFilters, ref, districts, filtered, withDistance]
+    [venues, meta, loading, error, reload, reloadMeta, setFavourite, filters, setFilters, resetFilters, ref, districts, filtered, withDistance, jersey]
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

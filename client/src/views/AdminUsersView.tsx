@@ -129,7 +129,7 @@ export default function AdminUsersView() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Admin"
+       
         title="Manage users"
         actions={
           <button className="btn btn-primary" onClick={() => setEditing('new')}>

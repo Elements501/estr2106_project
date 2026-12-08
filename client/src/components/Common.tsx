@@ -3,41 +3,86 @@
  * @group   Group [GROUP_NO]
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
- * Small reusable UI pieces: spinner, empty state, page header, last-updated badge,
+ * Small reusable UI pieces: loader, empty state, page header, last-updated badge,
  * modal dialog, confirm dialog, error boundary.
  */
 import { Component, useEffect, useRef, type ReactNode } from 'react';
+import { useRouter } from '../router';
 import { useData } from '../state/data';
 import { formatDateTime } from '../utils/format';
 import { Icon, type IconName } from './Icon';
 
+/** Loader: a ball bouncing on a short line (a still ball under reduced motion). */
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="spinner-wrap" role="status">
-      <span className="spinner" aria-hidden="true" />
+    <div className="loader" role="status">
+      <span className="loader-court" aria-hidden="true">
+        <span className="loader-ball" />
+      </span>
       <span>{label}</span>
     </div>
   );
 }
 
-export function EmptyState({ icon = 'info', title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
+/** Empty state: an empty court with the ball resting on the centre spot. */
+export function EmptyState({ icon, title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon">
-        <Icon name={icon} size={26} />
-      </div>
-      <h3>{title}</h3>
+      <svg className="empty-court" viewBox="0 0 120 64" aria-hidden="true">
+        <rect x="1" y="1" width="118" height="62" />
+        <line x1="60" y1="1" x2="60" y2="63" />
+        <circle cx="60" cy="32" r="10" />
+        <rect x="1" y="20" width="18" height="24" />
+        <rect x="101" y="20" width="18" height="24" />
+        <circle className="empty-ball" cx="60" cy="32" r="4.5" />
+      </svg>
+      <h2 className="empty-title">
+        {icon && <Icon name={icon} size={18} />}
+        {title}
+      </h2>
       {children && <div className="empty-body">{children}</div>}
     </div>
   );
 }
 
-export function PageHeader({ eyebrow, title, children, actions }: { eyebrow?: string; title: ReactNode; children?: ReactNode; actions?: ReactNode }) {
+/** The header band's WebGL light layer, loaded lazily; the painted floor shows without it. */
+function HeaderLight() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let handle: { stop: () => void } | null = null;
+    let cancelled = false;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    import('../fx/headerFloor')
+      .then(({ startHeaderFloor }) => {
+        if (!cancelled && ref.current) handle = startHeaderFloor(ref.current, { strength: dark ? 1 : 0.9 });
+      })
+      .catch(() => {
+        /* no light layer: the floor still shows */
+      });
+    return () => {
+      cancelled = true;
+      handle?.stop();
+    };
+  }, []);
+  return <canvas ref={ref} className="header-light" aria-hidden="true" />;
+}
+
+/**
+ * Page header: the "you are here" ball, the display title, then a line of live counts
+ * and a short description. User pages get the WebGL light band; admin pages stay calm.
+ */
+export function PageHeader({ title, meta, children, actions }: { title: ReactNode; meta?: ReactNode; children?: ReactNode; actions?: ReactNode }) {
+  const { path } = useRouter();
+  const lit = !path.startsWith('/admin');
   return (
-    <header className="page-header">
-      <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1>{title}</h1>
+    <header className={`page-header ${lit ? 'lit' : ''}`}>
+      {lit && <HeaderLight />}
+      <div className="page-title">
+        <h1>
+          <span className="here-ball" aria-hidden="true" />
+          {title}
+        </h1>
+        {meta && <p className="page-meta">{meta}</p>}
         {children && <p className="page-sub">{children}</p>}
       </div>
       {actions && <div className="page-actions">{actions}</div>}
@@ -53,7 +98,7 @@ export function LastUpdated({ compact = false }: { compact?: boolean }) {
     <span className={`last-updated ${compact ? 'compact' : ''}`} title={title}>
       <Icon name="refresh" size={14} />
       <span>
-        {compact ? 'Updated ' : 'Data last updated: '}
+        {compact ? 'Updated ' : 'Data last updated '}
         <strong>{formatDateTime(meta?.lastUpdated)}</strong>
       </span>
     </span>
@@ -66,7 +111,23 @@ export function Modal({ title, onClose, children, footer, wide = false }: { titl
     const prev = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not(.modal-close)');
     first?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      // keep Tab inside the dialog
+      if (e.key === 'Tab' && ref.current) {
+        const items = [...ref.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+        if (!items.length) return;
+        const firstEl = items[0];
+        const lastEl = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === firstEl) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && document.activeElement === lastEl) {
+          e.preventDefault();
+          firstEl.focus();
+        }
+      }
+    };
     document.addEventListener('keydown', onKey);
     document.body.classList.add('modal-open');
     return () => {
@@ -134,7 +195,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   render() {
     if (this.state.error) {
       return (
-        <EmptyState icon="info" title="Something went wrong">
+        <EmptyState icon="alert" title="Something went wrong">
           <p>{this.state.error.message}</p>
           <button className="btn" onClick={() => window.location.reload()}>
             Reload the page

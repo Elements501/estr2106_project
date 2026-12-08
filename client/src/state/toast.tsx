@@ -5,6 +5,7 @@
  *
  * Toast notifications for action feedback (saved, deleted, errors).
  */
+import { Icon } from '../components/Icon';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 type Kind = 'success' | 'error' | 'info';
@@ -35,7 +36,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={t.id} className={`toast toast-${t.kind}`}>
             {t.text}
             <button className="toast-close" aria-label="Dismiss" onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}>
-              ×
+              <Icon name="x" size={16} />
             </button>
           </div>
         ))}

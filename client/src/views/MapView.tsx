@@ -14,7 +14,7 @@ import { useData } from '../state/data';
 import { formatKm, plural } from '../utils/format';
 
 export default function MapView() {
-  const { filtered, loading, venues, ref, filters } = useData();
+  const { filtered, loading, venues, ref, filters, jersey } = useData();
 
   const markers: MapMarker[] = useMemo(
     () =>
@@ -25,31 +25,38 @@ export default function MapView() {
         title: v.name,
         subtitle: `${v.district} · ${plural(v.eventCount, 'event')} · ${formatKm(v.distance)} from ${ref.label}`,
         count: v.eventCount,
+        num: jersey.get(v.id),
         href: `/locations/${v.id}`,
       })),
-    [filtered, ref]
+    [filtered, ref, jersey]
   );
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Explore" title="Venue map" actions={<LastUpdated />}>
-        Each pin shows the number of events at that venue. Click a pin, then "Open venue".
+      <PageHeader title="Map" meta={venues.length ? `${filtered.length} of ${venues.length} venues shown` : undefined} actions={<LastUpdated />}>
+        Each ball is a venue, numbered as in the venue table. Click one, then Open venue.
       </PageHeader>
       {loading && !venues.length ? (
         <Spinner label="Loading map…" />
       ) : (
         <>
           <FilterBar />
-          <LeafletMap markers={markers} reference={ref} radiusKm={filters.maxKm} height="max(460px, calc(100vh - 360px))" label="Map of all venues" />
-          <ul className="map-legend">
-            {filtered.map((v) => (
-              <li key={v.id}>
-                <a href={`/locations/${v.id}`}>
-                  <span className="count-badge">{v.eventCount}</span> {v.name}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="map-stage">
+            <LeafletMap markers={markers} reference={ref} radiusKm={filters.maxKm} height="max(480px, calc(100vh - 340px))" label="Map of all venues" />
+            <ol className="map-legend" aria-label="Venues on the map">
+              {[...filtered]
+                .sort((a, b) => (jersey.get(a.id) ?? 0) - (jersey.get(b.id) ?? 0))
+                .map((v) => (
+                  <li key={v.id}>
+                    <a href={`/locations/${v.id}`}>
+                      <span className="legend-ball">{String(jersey.get(v.id) ?? 0).padStart(2, '0')}</span>
+                      <span className="legend-name">{v.name}</span>
+                      <span className="legend-count">{v.eventCount}</span>
+                    </a>
+                  </li>
+                ))}
+            </ol>
+          </div>
         </>
       )}
     </div>

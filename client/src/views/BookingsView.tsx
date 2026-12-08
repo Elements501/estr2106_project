@@ -8,10 +8,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { EmptyState, PageHeader, Spinner } from '../components/Common';
-import { Icon } from '../components/Icon';
+import { ActivityChip } from '../components/Pictogram';
 import { useToast } from '../state/toast';
 import type { Booking } from '../types';
-import { eventDates, eventTimes, formatDateTime } from '../utils/format';
+import { eventDates, eventFee, formatDateTime, plural } from '../utils/format';
 
 export default function BookingsView() {
   const toast = useToast();
@@ -37,42 +37,53 @@ export default function BookingsView() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Your list" title="My bookings">
+      <PageHeader title="My bookings" meta={list ? plural(list.length, 'booking') : undefined}>
         Places you booked in this app. Bookings are kept in the app's database, not sent to LCSD.
       </PageHeader>
       {error ? (
-        <EmptyState title="Could not load bookings">{error}</EmptyState>
+        <EmptyState icon="alert" title="Could not load bookings">
+          {error}
+        </EmptyState>
       ) : list === null ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <EmptyState icon="ticket" title="No bookings yet">
-          <p>Open an event and press "Book a place".</p>
+        <EmptyState title="No bookings yet">
+          <p>Find a programme under Events and press Book.</p>
           <a className="btn btn-primary" href="/events">
             Browse events
           </a>
         </EmptyState>
       ) : (
-        <ul className="booking-list">
+        <ul className="fixtures bookings">
           {list.map((b) => (
-            <li key={b.id} className="booking">
-              <div className="booking-date" aria-hidden="true">
-                <Icon name="ticket" size={22} />
-              </div>
-              <div className="booking-main">
-                <h3>{b.event.title}</h3>
-                <a href={`/locations/${b.event.venueId}`} className="event-venue">
-                  <Icon name="pin" size={14} /> {b.event.venueName}
-                </a>
-                <div className="muted small">
-                  {eventDates(b.event)}
-                  {b.event.days && ` · ${b.event.days}`}
-                  {eventTimes(b.event) && ` · ${eventTimes(b.event)}`}
+            <li key={b.id} className="fixture is-booked">
+              <div className="fixture-row">
+                <div className="fx-time">
+                  <span className="fx-date">{eventDates(b.event)}</span>
+                  <span className="fx-clock">{b.event.startTime || '—'}</span>
+                  {b.event.endTime && <span className="fx-end">{b.event.endTime}</span>}
                 </div>
-                <div className="muted small">Booked {formatDateTime(b.bookedAt)}</div>
+                <div className="fx-main">
+                  <span className="fx-title static">{b.event.title}</span>
+                  <div className="fx-sub">
+                    <ActivityChip type={b.event.activityType} />
+                    <a className="fx-venue" href={`/locations/${b.event.venueId}`}>
+                      {b.event.venueName}
+                    </a>
+                    {b.event.days && <span className="fx-run">{b.event.days}</span>}
+                  </div>
+                </div>
+                <div className="fx-fee">{eventFee(b.event) || '—'}</div>
+                <span className="places">
+                  <span className="places-num">{formatDateTime(b.bookedAt)}</span>
+                  <span className="places-word">booked on</span>
+                </span>
+                <div className="fx-actions">
+                  <button className="btn btn-danger btn-sm" onClick={() => cancel(b)}>
+                    Cancel booking
+                  </button>
+                </div>
               </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => cancel(b)}>
-                Cancel
-              </button>
             </li>
           ))}
         </ul>

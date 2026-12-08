@@ -15,7 +15,7 @@ import type { Venue } from '../types';
 import { formatKm, plural } from '../utils/format';
 
 export default function FavouritesView() {
-  const { setFavourite, withDistance, ref } = useData();
+  const { setFavourite, withDistance, ref, jersey } = useData();
   const toast = useToast();
   const [list, setList] = useState<Venue[] | null>(null);
   const [error, setError] = useState('');
@@ -39,48 +39,51 @@ export default function FavouritesView() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Your list" title="Favourite venues">
-        Venues you starred. Add more with the ☆ button in the venue list or on a venue page.
+      <PageHeader title="Favourites" meta={list ? plural(list.length, 'starred venue') : undefined}>
+        Venues you starred. Add more with the star in the venue table or on a venue page.
       </PageHeader>
       {error ? (
-        <EmptyState title="Could not load favourites">{error}</EmptyState>
+        <EmptyState icon="alert" title="Could not load favourites">
+          {error}
+        </EmptyState>
       ) : list === null ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <EmptyState icon="star" title="No favourites yet">
-          <p>Star a venue to keep it here.</p>
+        <EmptyState title="No favourites yet">
+          <p>Star a venue in the venue table to keep it here.</p>
           <a className="btn btn-primary" href="/locations">
             Browse venues
           </a>
         </EmptyState>
       ) : (
-        <div className="fav-grid">
+        <ul className="roster">
           {list.map((v) => (
-            <article key={v.id} className="fav-card">
-              <div className="fav-card-top">
-                <span className="tag">{v.district}</span>
+            <li key={v.id} className="roster-row">
+              <span className="roster-no">{String(jersey.get(v.id) ?? 0).padStart(2, '0')}</span>
+              <div className="roster-main">
+                <a className="roster-name" href={`/locations/${v.id}`}>
+                  {v.name}
+                </a>
+                <span className="roster-sub">{v.address}</span>
+              </div>
+              <span className="roster-district">{v.district}</span>
+              <span className="roster-stat">
+                <strong>{v.eventCount}</strong> programmes
+              </span>
+              <span className="roster-stat">
+                <strong>{formatKm(withDistance(v).distance)}</strong> from {ref.label}
+              </span>
+              <div className="roster-actions">
+                <a className="btn btn-ghost btn-sm" href={`/locations/${v.id}`}>
+                  Open <Icon name="arrowRight" size={14} />
+                </a>
                 <button className="icon-btn fav-btn on" onClick={() => remove(v)} aria-label={`Remove ${v.name} from favourites`} title="Remove from favourites">
                   <Icon name="star" filled />
                 </button>
               </div>
-              <h3>
-                <a href={`/locations/${v.id}`}>{v.name}</a>
-              </h3>
-              <p className="muted">{v.address}</p>
-              <div className="fav-stats">
-                <span>
-                  <Icon name="calendar" size={15} /> {plural(v.eventCount, 'event')}
-                </span>
-                <span>
-                  <Icon name="pin" size={15} /> {formatKm(withDistance(v).distance)} from {ref.label}
-                </span>
-              </div>
-              <a className="btn btn-ghost btn-sm" href={`/locations/${v.id}`}>
-                Open venue →
-              </a>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

@@ -4,11 +4,25 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * Bundles client/src (React + TypeScript) into ../public/app with esbuild.
- * Code splitting is on: every view is a separate chunk that is lazy-loaded on first visit.
+ * Code splitting is on: every view is a separate chunk that is lazy-loaded on first visit,
+ * and the WebGL effects (three.js login scene, PixiJS lucky draw) load only when used.
  *   cd client && npm install && npm run build
  */
 import * as esbuild from 'esbuild';
-import { rmSync } from 'fs';
+import { copyFileSync, mkdirSync, rmSync } from 'fs';
+
+// self-host the two type families (Barlow, Barlow Condensed) so the demo needs no font CDN
+const FONTS = [
+  ['barlow', 'barlow-latin-400-normal.woff2'],
+  ['barlow', 'barlow-latin-500-normal.woff2'],
+  ['barlow', 'barlow-latin-600-normal.woff2'],
+  ['barlow', 'barlow-latin-700-normal.woff2'],
+  ['barlow-condensed', 'barlow-condensed-latin-600-normal.woff2'],
+  ['barlow-condensed', 'barlow-condensed-latin-700-normal.woff2'],
+  ['barlow-condensed', 'barlow-condensed-latin-800-normal.woff2'],
+];
+mkdirSync('../public/fonts', { recursive: true });
+for (const [pkg, file] of FONTS) copyFileSync(`node_modules/@fontsource/${pkg}/files/${file}`, `../public/fonts/${file}`);
 
 const OUT = '../public/app';
 const banner = `/*

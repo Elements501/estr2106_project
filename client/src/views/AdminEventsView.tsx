@@ -208,7 +208,7 @@ export default function AdminEventsView() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Admin"
+       
         title="Manage events"
         actions={
           <>

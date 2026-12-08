@@ -5,11 +5,13 @@
  *
  * Non-user actions: log in as a user or as an admin (username + password).
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FloorBackground } from '../components/FloorBackground';
 import { Brand, ThemeToggle } from '../components/Layout';
 import { Icon } from '../components/Icon';
 import { useQueryParam, useRouter } from '../router';
 import { useAuth } from '../state/auth';
+import { useTheme } from '../state/theme';
 import type { Role } from '../types';
 
 export default function LoginView() {
@@ -43,97 +45,98 @@ export default function LoginView() {
 
   return (
     <div className="login-page">
-      <aside className="login-hero" aria-hidden="true">
-        <div className="hero-court">
-          <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
-            <rect x="20" y="20" width="360" height="220" rx="6" />
-            <line x1="200" y1="20" x2="200" y2="240" />
-            <circle cx="200" cy="130" r="38" />
-            <rect x="20" y="80" width="60" height="100" />
-            <rect x="320" y="80" width="60" height="100" />
-            <line x1="20" y1="45" x2="380" y2="45" />
-            <line x1="20" y1="215" x2="380" y2="215" />
-          </svg>
-        </div>
-        <div className="hero-copy">
-          <Brand />
-          <h1>
-            Find your next game
-            <br />
-            <span>across Hong Kong.</span>
-          </h1>
-          <p>Browse LCSD sports centres, check their recreation and sports programmes, save favourites and book a place.</p>
-          <ul className="hero-points">
-            <li>
-              <Icon name="map" /> 10 venues on an interactive map
-            </li>
-            <li>
-              <Icon name="calendar" /> Activities with dates, fees and age groups
-            </li>
-            <li>
-              <Icon name="heart" /> Like, comment and book
-            </li>
-          </ul>
-        </div>
-      </aside>
+      <LoginScene />
+      <div className="login-top">
+        <ThemeToggle />
+      </div>
 
-      <section className="login-panel">
-        <div className="login-top">
-          <ThemeToggle />
-        </div>
-        <form className="login-card" onSubmit={submit} noValidate>
-          <h2>Log in</h2>
-          <p className="muted">Choose how you want to log in.</p>
+      <form className="login-panel" onSubmit={submit} noValidate>
+        <Brand href="/login" />
+        <h1 className="login-title">Log in</h1>
+        <p className="login-lede">LCSD sports centres and their programmes: venue table, map, likes, comments and bookings.</p>
 
-          <div className="segmented" role="tablist" aria-label="Login type">
-            <button type="button" role="tab" aria-selected={role === 'user'} className={role === 'user' ? 'on' : ''} onClick={() => setRole('user')}>
-              <Icon name="user" size={16} /> User
-            </button>
-            <button type="button" role="tab" aria-selected={role === 'admin'} className={role === 'admin' ? 'on' : ''} onClick={() => setRole('admin')}>
-              <Icon name="shield" size={16} /> Admin
+        <div className="role-tabs" role="tablist" aria-label="Login type">
+          <button type="button" role="tab" aria-selected={role === 'user'} className={role === 'user' ? 'on' : ''} onClick={() => setRole('user')}>
+            <Icon name="user" size={16} /> User
+          </button>
+          <button type="button" role="tab" aria-selected={role === 'admin'} className={role === 'admin' ? 'on' : ''} onClick={() => setRole('admin')}>
+            <Icon name="shield" size={16} /> Admin
+          </button>
+        </div>
+
+        {expired && !error && (
+          <div className="alert alert-info">
+            <Icon name="info" size={16} /> Your session has expired. Please log in again.
+          </div>
+        )}
+        {error && (
+          <div className="alert alert-error" role="alert">
+            <Icon name="alert" size={16} /> {error}
+          </div>
+        )}
+
+        <label className="form-field">
+          <span>Username</span>
+          <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+        </label>
+        <label className="form-field">
+          <span>Password</span>
+          <div className="input-with-btn">
+            <input type={show ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" className="icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
+              <Icon name={show ? 'eyeOff' : 'eye'} />
             </button>
           </div>
+        </label>
 
-          {expired && !error && <div className="alert alert-info">Your session has expired. Please log in again.</div>}
-          {error && (
-            <div className="alert alert-error" role="alert">
-              {error}
-            </div>
-          )}
+        <button className="btn btn-primary btn-block btn-lg" disabled={busy}>
+          {busy ? 'Logging in…' : role === 'admin' ? 'Log in as admin' : 'Log in'}
+        </button>
 
-          <label className="form-field">
-            <span>Username</span>
-            <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
-          </label>
-          <label className="form-field">
-            <span>Password</span>
-            <div className="input-with-btn">
-              <input
-                type={show ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <button type="button" className="icon-btn" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
-                <Icon name={show ? 'eyeOff' : 'eye'} />
-              </button>
-            </div>
-          </label>
+        <details className="demo-hint">
+          <summary>Demo accounts</summary>
+          <p>
+            User: <code>user1</code> / <code>user123</code> (also <code>user2</code>)
+            <br />
+            Admin: <code>admin</code> / <code>admin123</code>
+          </p>
+        </details>
+      </form>
 
-          <button className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? 'Logging in…' : role === 'admin' ? 'Log in as admin' : 'Log in'}
-          </button>
+      <p className="login-credit">Data: LCSD via data.gov.hk · Map © OpenStreetMap contributors</p>
+    </div>
+  );
+}
 
-          <details className="demo-hint">
-            <summary>Demo accounts</summary>
-            <p>
-              User: <code>user1</code> / <code>user123</code> (also <code>user2</code>)
-              <br />
-              Admin: <code>admin</code> / <code>admin123</code>
-            </p>
-          </details>
-        </form>
-      </section>
+/** The WebGL hall floor behind the form; without WebGL the painted floor and a still ball show. */
+function LoginScene() {
+  const host = useRef<HTMLDivElement>(null);
+  const [fallback, setFallback] = useState(false);
+  const { resolved } = useTheme();
+  useEffect(() => {
+    let handle: { stop: () => void } | null = null;
+    let alive = true;
+    setFallback(false);
+    import('../fx/loginScene')
+      .then(({ startLoginScene }) => {
+        if (!alive || !host.current) return;
+        handle = startLoginScene(host.current);
+        if (!handle) setFallback(true);
+      })
+      .catch(() => alive && setFallback(true));
+    return () => {
+      alive = false;
+      handle?.stop();
+    };
+  }, [resolved]);
+  return (
+    <div className={`login-scene ${fallback ? 'fallback' : ''}`} ref={host} aria-hidden="true">
+      {fallback && (
+        <>
+          <FloorBackground />
+          <span className="still-ball" />
+        </>
+      )}
     </div>
   );
 }

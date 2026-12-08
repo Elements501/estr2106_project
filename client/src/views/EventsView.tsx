@@ -4,18 +4,77 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * Extra features: an events browser across all venues (search, venue / type / free filters,
- * sort by date or popularity), and an "I'm feeling lucky" random event picker.
+ * sort by date or popularity), and an "I'm feeling lucky" random event picker, played as
+ * a ball served across a court of the venues (PixiJS) before the pick is shown.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { EmptyState, Modal, PageHeader, Spinner } from '../components/Common';
-import { EventCard } from '../components/EventCard';
+import { BookButton, EventDetail, FixtureList, LikeButton } from '../components/EventCard';
 import { Icon } from '../components/Icon';
+import { ActivityChip } from '../components/Pictogram';
+import { themeHex } from '../fx/court';
+import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { EventItem } from '../types';
 
-const PAGE = 24;
+const PAGE = 40;
 type SortMode = 'date' | 'likes' | 'booked' | 'title';
+
+/** Full-screen court where the lucky ball is served; calls onDone when it lands (or is skipped). */
+function LuckyStage({ event, onDone }: { event: EventItem; onDone: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const { venues, jersey } = useData();
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    let handle: { destroy: () => void } | null = null;
+    let alive = true;
+    const finish = () => alive && done.current();
+    const zones = [...venues]
+      .sort((a, b) => (jersey.get(a.id) ?? 0) - (jersey.get(b.id) ?? 0))
+      .map((v) => ({ id: v.id, num: jersey.get(v.id) ?? 0, name: v.name }));
+    import('../fx/luckyDraw')
+      .then(({ startLuckyDraw }) =>
+        startLuckyDraw(host.current!, {
+          zones,
+          targetId: event.venueId,
+          colors: {
+            floor: themeHex('--floor', '#22403a'),
+            line: themeHex('--line', '#f1f4f2'),
+            teal: themeHex('--teal', '#2cc4b2'),
+            text: themeHex('--text', '#f1f4f2'),
+            jersey: themeHex('--jersey', '#e8b923'),
+            basketball: themeHex('--paint-basketball', '#d0452f'),
+            volleyball: themeHex('--paint-volleyball', '#e8b923'),
+          },
+          onDone: finish,
+        })
+      )
+      .then((h) => {
+        if (alive) handle = h;
+        else h.destroy();
+      })
+      .catch(finish); // no WebGL or the chunk failed: show the pick straight away
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finish();
+    document.addEventListener('keydown', onKey);
+    return () => {
+      alive = false;
+      document.removeEventListener('keydown', onKey);
+      handle?.destroy();
+    };
+  }, [event, venues, jersey]);
+
+  return (
+    <div className="lucky-stage" role="dialog" aria-modal="true" aria-label="Drawing a random event" onClick={() => done.current()}>
+      <div ref={host} className="lucky-canvas" />
+      <p className="lucky-hint">
+        Serving across {venues.length} venues… <button type="button" className="link-btn">Skip</button>
+      </p>
+    </div>
+  );
+}
 
 export default function EventsView() {
   const toast = useToast();
@@ -28,6 +87,7 @@ export default function EventsView() {
   const [sort, setSort] = useState<SortMode>('date');
   const [limit, setLimit] = useState(PAGE);
   const [lucky, setLucky] = useState<EventItem | null>(null);
+  const [drawing, setDrawing] = useState(false);
   const [rolling, setRolling] = useState(false);
 
   useEffect(() => {
@@ -70,29 +130,34 @@ export default function EventsView() {
     try {
       const r = await api.randomEvent();
       setLucky(r.event);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setDrawing(!reduced);
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally {
       setRolling(false);
     }
   };
+  const landed = useCallback(() => setDrawing(false), []);
 
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Programmes"
-        title="All events"
+        title="Events"
+        meta={events ? `${events.length} programmes · ${venues.length} venues · ${types.length} activity types` : undefined}
         actions={
-          <button className="btn btn-accent" onClick={feelingLucky} disabled={rolling}>
-            <Icon name="dice" /> {rolling ? 'Rolling…' : "I'm feeling lucky"}
+          <button className="btn btn-primary btn-lucky" onClick={feelingLucky} disabled={rolling || !events}>
+            <Icon name="ball" /> {rolling ? 'Serving…' : "I'm feeling lucky"}
           </button>
         }
       >
-        Every recreation and sports programme at the 10 venues. Like the ones you enjoy and book a place.
+        Every recreation and sports programme at the venues, by date. Like the ones you enjoy and book a place.
       </PageHeader>
 
       {error ? (
-        <EmptyState title="Could not load events">{error}</EmptyState>
+        <EmptyState icon="alert" title="Could not load events">
+          {error}
+        </EmptyState>
       ) : events === null ? (
         <Spinner label="Loading events…" />
       ) : (
@@ -144,15 +209,11 @@ export default function EventsView() {
 
           {shown.length ? (
             <>
-              <div className="event-grid">
-                {shown.slice(0, limit).map((e) => (
-                  <EventCard key={e.id} event={e} onChange={update} showVenue />
-                ))}
-              </div>
+              <FixtureList events={shown.slice(0, limit)} onChange={update} grouped={sort === 'date'} />
               {shown.length > limit && (
                 <div className="load-more">
                   <button className="btn" onClick={() => setLimit((l) => l + PAGE)}>
-                    Show more ({shown.length - limit} left)
+                    Show {Math.min(PAGE, shown.length - limit)} more ({shown.length - limit} left)
                   </button>
                 </div>
               )}
@@ -163,14 +224,16 @@ export default function EventsView() {
         </>
       )}
 
-      {lucky && (
+      {lucky && drawing && <LuckyStage event={lucky} onDone={landed} />}
+      {lucky && !drawing && (
         <Modal
           title="Your random pick"
           onClose={() => setLucky(null)}
+          wide
           footer={
             <>
               <button className="btn btn-ghost" onClick={feelingLucky} disabled={rolling}>
-                <Icon name="dice" /> Roll again
+                <Icon name="ball" /> Serve again
               </button>
               <a className="btn btn-primary" href={`/locations/${lucky.venueId}`}>
                 Go to venue
@@ -178,8 +241,14 @@ export default function EventsView() {
             </>
           }
         >
-          <div className="lucky-wrap">
-            <EventCard event={lucky} onChange={update} showVenue />
+          <div className="lucky-pick">
+            <ActivityChip type={lucky.activityType} />
+            <h3 className="lucky-title">{lucky.title}</h3>
+            <EventDetail event={lucky} />
+            <div className="lucky-actions">
+              <LikeButton event={lucky} onChange={update} />
+              <BookButton event={lucky} onChange={update} />
+            </div>
           </div>
         </Modal>
       )}
