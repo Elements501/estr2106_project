@@ -13,11 +13,39 @@ CourtSide HK is an explorer for LCSD sports venues and activities, built as a Si
 
 **Environment:** Node.js v18.17.0, MongoDB 8.0.13, Google Chrome
 
-1. Start MongoDB on the default port (`mongodb://127.0.0.1:27017`), e.g.
+1. Start MongoDB on the default port (`mongodb://127.0.0.1:27017`).
+
+   - **Installed MongoDB as a Windows service** (the installer's default checkbox)? It is already running in the background, so skip to step 2.
+   - **macOS (Homebrew):** `brew services start mongodb-community@8.0`, then skip to step 2.
+   - **Otherwise**, start it by hand in its own terminal and leave that terminal open:
+
+     ```powershell
+     # one-time: create an empty folder for the database files
+     mkdir "$env:USERPROFILE\mongodb\data"
+
+     # every time
+     mongod --dbpath "$env:USERPROFILE\mongodb\data"
+     ```
+
+     (macOS/Linux: `mkdir -p ~/mongodb/data && mongod --dbpath ~/mongodb/data`)
+
+   Any empty folder you can write to works as the `--dbpath`. A folder outside the repository (like the one above) is the safest choice:
+
+   - **Synced folders (OneDrive, Dropbox, iCloud, Google Drive):** if your copy of the repository is inside one, the database must not be. The sync client tries to upload MongoDB's data files while `mongod` has them open, which can lock them or corrupt the database.
+   - The data files are binary and grow to hundreds of MB. Inside the repository they would bloat the submission zip and risk being committed to git.
+   - Nothing in them needs to be kept with the code: `npm run import` (step 3) rebuilds the whole database from `data/processed.json`.
+
+   If your copy is **not** in a synced folder and you prefer to keep everything together, use `mongo-data/` in the project root. Git already ignores it:
 
    ```sh
-   mongod --dbpath <some empty folder>
+   mkdir mongo-data
+   mongod --dbpath mongo-data
    ```
+
+   Don't use `data/`: it holds the source files (`data/raw/`, `data/processed.json`) and is tracked by git. Delete `mongo-data/` before zipping the project for submission.
+
+   > **`mongod` is not recognized?** The installer adds MongoDB to your PATH, but terminals that were already open (including VS Code's) keep the old PATH. Fully quit and reopen VS Code / the terminal. As a one-off fix in PowerShell:
+   > `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
 
 2. In this folder, install the two server packages (express, mongoose):
 

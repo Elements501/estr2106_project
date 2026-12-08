@@ -32,3 +32,8 @@ desktop.ini
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Impeccable design tooling: commit surfaces/, config.json, design.json;
+# ignore caches, scratch files and per-machine settings
+# (mocks/, questions/, review/ ignore themselves)
+.impeccable/
