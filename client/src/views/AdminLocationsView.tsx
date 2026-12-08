@@ -4,29 +4,38 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * Admin: CRUD location data (name, district, latitude/longitude, address, phone).
- * Deleting a venue also deletes its events, comments, bookings and favourites.
+ * The table and the edit form sit side by side. Deleting a venue also deletes its
+ * events, comments, bookings and favourites; the confirmation says how many first.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, type VenueInput } from '../api';
-import { ConfirmDialog, EmptyState, Modal, PageHeader, Spinner } from '../components/Common';
+import { EmptyState, PageHeader, Spinner } from '../components/Common';
 import { Icon } from '../components/Icon';
+import { RatingFigure } from '../components/Stars';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
-import type { Venue } from '../types';
+import type { Impact, Venue } from '../types';
+import { plural } from '../utils/format';
 
-function VenueForm({ initial, onSaved, onClose }: { initial: Venue | null; onSaved: () => void; onClose: () => void }) {
+function VenueForm({ initial, onSaved, onDeleted, onDirty }: { initial: Venue | null; onSaved: () => void; onDeleted: () => void; onDirty: (d: boolean) => void }) {
   const toast = useToast();
-  const [form, setForm] = useState({
+  const { districts } = useData();
+  const [start] = useState(() => ({
     name: initial?.name || '',
     district: initial?.district || '',
     latitude: initial ? String(initial.latitude) : '',
     longitude: initial ? String(initial.longitude) : '',
     address: initial?.address || '',
     phone: initial?.phone || '',
-  });
+  }));
+  const [form, setForm] = useState(start);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [impact, setImpact] = useState<Impact | null | 'loading'>(null);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const dirty = JSON.stringify(form) !== JSON.stringify(start);
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -34,14 +43,15 @@ function VenueForm({ initial, onSaved, onClose }: { initial: Venue | null; onSav
     const lat = Number(form.latitude);
     const lng = Number(form.longitude);
     if (!form.name.trim() || !form.district.trim()) return setError('Name and district are required.');
-    if (!form.latitude || !(lat > 22.1 && lat < 22.6)) return setError('Latitude must be inside Hong Kong (22.1 – 22.6).');
-    if (!form.longitude || !(lng > 113.8 && lng < 114.5)) return setError('Longitude must be inside Hong Kong (113.8 – 114.5).');
+    if (!form.latitude || !(lat >= 22.1 && lat <= 22.6)) return setError('Latitude must be inside Hong Kong (22.1 – 22.6).');
+    if (!form.longitude || !(lng >= 113.8 && lng <= 114.5)) return setError('Longitude must be inside Hong Kong (113.8 – 114.5).');
     setBusy(true);
     const body: VenueInput = { ...form, latitude: lat, longitude: lng };
     try {
       if (initial) await api.admin.updateLocation(initial.id, body);
       else await api.admin.createLocation(body);
-      toast(initial ? 'Venue updated' : 'Venue created');
+      toast(initial ? 'Venue saved' : 'Venue created');
+      onDirty(false);
       onSaved();
     } catch (err) {
       setError((err as Error).message);
@@ -49,38 +59,55 @@ function VenueForm({ initial, onSaved, onClose }: { initial: Venue | null; onSav
     }
   };
 
+  const askDelete = async () => {
+    if (!initial) return;
+    setImpact('loading');
+    try {
+      setImpact(await api.admin.locationImpact(initial.id));
+    } catch (err) {
+      setError((err as Error).message);
+      setImpact(null);
+    }
+  };
+
+  const remove = async () => {
+    if (!initial) return;
+    setBusy(true);
+    try {
+      const r = await api.admin.deleteLocation(initial.id);
+      toast(`Venue deleted (with ${plural(r.deletedEvents, 'event')})`);
+      onDirty(false);
+      onDeleted();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+      setImpact(null);
+    }
+  };
+
   return (
-    <Modal
-      title={initial ? 'Edit venue' : 'New venue'}
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn btn-ghost" type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" form="venue-form" disabled={busy}>
-            {busy ? 'Saving…' : initial ? 'Save changes' : 'Create venue'}
-          </button>
-        </>
-      }
-    >
-      <form id="venue-form" className="form-grid" onSubmit={submit} noValidate>
-        {error && (
-          <div className="alert alert-error span-2" role="alert">
-            {error}
-          </div>
-        )}
+    <form className="panel admin-form" onSubmit={submit} noValidate aria-labelledby="venue-form-h">
+      <h2 id="venue-form-h" className="admin-form-title">
+        {initial ? 'Edit venue' : 'New venue'}
+      </h2>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="form-grid">
         <label className="form-field span-2">
           <span>Name *</span>
           <input value={form.name} onChange={set('name')} maxLength={200} />
         </label>
-        <label className="form-field">
+        <label className="form-field span-2">
           <span>District *</span>
-          <input value={form.district} onChange={set('district')} maxLength={100} />
-        </label>
-        <label className="form-field">
-          <span>Phone</span>
-          <input value={form.phone} onChange={set('phone')} maxLength={50} />
+          <input value={form.district} onChange={set('district')} maxLength={100} list="district-list" />
+          <datalist id="district-list">
+            {districts.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
         </label>
         <label className="form-field">
           <span>Latitude *</span>
@@ -90,50 +117,106 @@ function VenueForm({ initial, onSaved, onClose }: { initial: Venue | null; onSav
           <span>Longitude *</span>
           <input type="number" step="0.000001" value={form.longitude} onChange={set('longitude')} />
         </label>
+        <p className="form-note span-2">The coordinates place the venue's pin on the map and set its distance in the venue table.</p>
         <label className="form-field span-2">
           <span>Address</span>
           <input value={form.address} onChange={set('address')} maxLength={300} />
         </label>
-      </form>
-    </Modal>
+        <label className="form-field span-2">
+          <span>Phone</span>
+          <input value={form.phone} onChange={set('phone')} maxLength={50} />
+        </label>
+      </div>
+      <div className="admin-form-actions">
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy && !impact ? 'Saving…' : initial ? 'Save changes' : 'Create venue'}
+        </button>
+        {initial && !impact && (
+          <button type="button" className="btn btn-danger" onClick={askDelete} disabled={busy}>
+            <Icon name="trash" size={16} /> Delete
+          </button>
+        )}
+      </div>
+      {initial && impact === 'loading' && <p className="muted">Checking what would be deleted…</p>}
+      {initial && impact && impact !== 'loading' && (
+        <div className="confirm-inline" role="alertdialog" aria-labelledby="del-venue-h">
+          <p id="del-venue-h">
+            Delete <strong>{initial.name}</strong>? Its {plural(impact.events, 'programme')} go too, with {plural(impact.bookings, 'booking')} and{' '}
+            {plural(impact.comments, 'comment')}. {impact.favourites ? `${plural(impact.favourites, 'user')} lose it from their favourites. ` : ''}
+            {impact.bookings ? 'Users who booked are told on their My bookings page.' : ''}
+          </p>
+          <div className="admin-form-actions">
+            <button type="button" className="btn btn-danger" onClick={remove} disabled={busy}>
+              {busy ? 'Deleting…' : 'Delete venue'}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setImpact(null)} disabled={busy}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
+    </form>
   );
 }
 
 export default function AdminLocationsView() {
-  const { venues, loading, reload, reloadMeta } = useData();
-  const toast = useToast();
-  const [editing, setEditing] = useState<Venue | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<Venue | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { venues, loading, reload, reloadMeta, jersey } = useData();
+  const [q, setQ] = useState('');
+  const [selected, setSelected] = useState<string | 'new'>('new');
+  const [formKey, setFormKey] = useState(0);
+  const [dirty, setDirty] = useState(false);
+
+  const shown = useMemo(() => {
+    const kw = q.trim().toLowerCase();
+    return venues.filter((v) => !kw || `${v.name} ${v.district} ${v.address}`.toLowerCase().includes(kw));
+  }, [venues, q]);
+
+  const select = (next: string | 'new') => {
+    if (dirty && !window.confirm('Discard the changes in the form?')) return;
+    setSelected(next);
+    setDirty(false);
+    setFormKey((k) => k + 1);
+    document.querySelector('.admin-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const current = selected === 'new' ? null : venues.find((v) => v.id === selected) || null;
 
   const saved = () => {
-    setEditing(null);
+    setDirty(false);
     reload();
+    reloadMeta();
+    // a new venue: back to an empty form; an edited one: show the saved values once loaded
+    if (selected === 'new') setFormKey((k) => k + 1);
+  };
+  const deleted = () => {
+    setSelected('new');
+    setDirty(false);
+    setFormKey((k) => k + 1);
+    reload();
+    reloadMeta();
   };
 
-  const confirmDelete = async () => {
-    if (!deleting) return;
-    setBusy(true);
-    try {
-      const r = await api.admin.deleteLocation(deleting.id);
-      toast(`Venue deleted (with ${r.deletedEvents} events)`);
-      setDeleting(null);
-      reload();
-      reloadMeta();
-    } catch (e) {
-      toast((e as Error).message, 'error');
-    } finally {
-      setBusy(false);
+  // after a reload the edited venue has new values: rebuild the form from them
+  useEffect(() => {
+    if (selected !== 'new' && !dirty) setFormKey((k) => k + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venues]);
+
+  // the selected venue was deleted elsewhere (or is gone after a reload)
+  useEffect(() => {
+    if (selected !== 'new' && venues.length && !venues.some((v) => v.id === selected)) {
+      setSelected('new');
+      setFormKey((k) => k + 1);
     }
-  };
+  }, [venues, selected]);
 
   return (
     <div className="page">
       <PageHeader
-       
-        title="Manage venues"
+        title="Venues"
+        meta={venues.length ? `${shown.length} of ${plural(venues.length, 'venue')}` : undefined}
         actions={
-          <button className="btn btn-primary" onClick={() => setEditing('new')}>
+          <button className="btn btn-primary" onClick={() => select('new')}>
             <Icon name="plus" /> New venue
           </button>
         }
@@ -142,63 +225,77 @@ export default function AdminLocationsView() {
       </PageHeader>
       {loading && !venues.length ? (
         <Spinner />
-      ) : !venues.length ? (
-        <EmptyState icon="building" title="No venues" />
       ) : (
-        <div className="table-wrap">
-          <table className="table admin-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>District</th>
-                <th className="hide-sm">Latitude, longitude</th>
-                <th className="num">Events</th>
-                <th className="num">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {venues.map((v) => (
-                <tr key={v.id}>
-                  <td>
-                    <a href={`/locations/${v.id}`}>
-                      <strong>{v.name}</strong>
-                    </a>
-                    {v.address && <div className="cell-sub">{v.address}</div>}
-                  </td>
-                  <td>{v.district}</td>
-                  <td className="hide-sm mono">
-                    {v.latitude.toFixed(5)}, {v.longitude.toFixed(5)}
-                  </td>
-                  <td className="num">{v.eventCount}</td>
-                  <td className="num row-actions">
-                    <button className="icon-btn" onClick={() => setEditing(v)} aria-label={`Edit ${v.name}`} title="Edit">
-                      <Icon name="edit" />
-                    </button>
-                    <button className="icon-btn danger" onClick={() => setDeleting(v)} aria-label={`Delete ${v.name}`} title="Delete">
-                      <Icon name="trash" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {editing && <VenueForm initial={editing === 'new' ? null : editing} onSaved={saved} onClose={() => setEditing(null)} />}
-      {deleting && (
-        <ConfirmDialog
-          title="Delete venue?"
-          message={
-            <>
-              <strong>{deleting.name}</strong> and its {deleting.eventCount} events, comments, bookings and favourites will be deleted permanently.
-            </>
-          }
-          busy={busy}
-          onConfirm={confirmDelete}
-          onCancel={() => setDeleting(null)}
-        />
+        <>
+          <section className="filter-bar">
+            <label className="field field-search">
+              <Icon name="search" />
+              <span className="sr-only">Search venues</span>
+              <input type="search" placeholder="Search name, district or address…" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+          </section>
+          <div className="admin-split">
+            <div className="admin-split-main">
+              {!venues.length ? (
+                <EmptyState icon="building" title="No venues" />
+              ) : (
+                <div className="table-wrap">
+                  <table className="table admin-table">
+                    <thead>
+                      <tr>
+                        <th className="col-no">No.</th>
+                        <th>Name</th>
+                        <th className="hide-md">District</th>
+                        <th className="hide-sm">Latitude, longitude</th>
+                        <th className="num">Events</th>
+                        <th className="num hide-md">Rating</th>
+                        <th className="num">
+                          <span className="sr-only">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((v) => (
+                        <tr key={v.id} className={v.id === selected ? 'selected' : ''} aria-selected={v.id === selected}>
+                          <td className="col-no jersey-cell">{String(jersey.get(v.id) ?? 0).padStart(2, '0')}</td>
+                          <td>
+                            <a href={`/locations/${v.id}`}>
+                              <strong>{v.name}</strong>
+                            </a>
+                            {v.address && <div className="cell-sub">{v.address}</div>}
+                          </td>
+                          <td className="hide-md">{v.district}</td>
+                          <td className="hide-sm mono">
+                            {v.latitude.toFixed(5)}, {v.longitude.toFixed(5)}
+                          </td>
+                          <td className="num">{v.eventCount}</td>
+                          <td className="num hide-md">
+                            <RatingFigure rating={v.rating} count={v.ratingCount} />
+                          </td>
+                          <td className="num row-actions">
+                            <button className="icon-btn" onClick={() => select(v.id)} aria-label={`Edit ${v.name}`} title="Edit">
+                              <Icon name="edit" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {!shown.length && (
+                        <tr>
+                          <td colSpan={7} className="muted center">
+                            No venues match this search.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <div className="admin-split-side">
+              <VenueForm key={formKey} initial={current} onSaved={saved} onDeleted={deleted} onDirty={setDirty} />
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

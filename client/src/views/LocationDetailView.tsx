@@ -4,8 +4,9 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * User action 4: single location view with (a) a map of the location, (b) location details
- * and (c) user comments. Also: favourite button (action 5) and the venue's events with
- * like / booking (extra features).
+ * and (c) user comments with star ratings. Also: favourite button (action 5), the venue's
+ * events with like / booking, current weather near the venue, and feedback to the admin
+ * (extra features).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../api';
@@ -15,19 +16,25 @@ import { FixtureList } from '../components/EventCard';
 import { Icon } from '../components/Icon';
 import { LeafletMap } from '../components/LeafletMap';
 import { FavButton } from '../components/VenueTable';
+import { FeedbackDialog } from '../components/FeedbackDialog';
+import { Stars } from '../components/Stars';
+import { WeatherBox } from '../components/WeatherBox';
+import { useAuth } from '../state/auth';
 import { useData } from '../state/data';
-import type { EventItem, Venue } from '../types';
+import type { EventItem, Venue, VenueRating } from '../types';
 import { formatKm, plural } from '../utils/format';
 
 type SortMode = 'date' | 'likes' | 'title';
 
 export default function LocationDetailView({ id }: { id: string }) {
-  const { venues, withDistance, ref, jersey } = useData();
+  const { venues, withDistance, ref, jersey, patchVenue } = useData();
+  const { user } = useAuth();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortMode>('date');
+  const [feedback, setFeedback] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -64,6 +71,12 @@ export default function LocationDetailView({ id }: { id: string }) {
 
   const updateEvent = (e: EventItem) => setEvents((list) => list.map((x) => (x.id === e.id ? e : x)));
 
+  // a new / edited / deleted comment changes the venue's rating here and in the shared list
+  const onRating = (r: VenueRating) => {
+    setVenue((v) => (v ? { ...v, ...r } : v));
+    patchVenue(id, r);
+  };
+
   if (error) {
     return (
       <div className="page">
@@ -95,7 +108,15 @@ export default function LocationDetailView({ id }: { id: string }) {
         }
         meta={`${venue.district} · ${plural(events.length, 'programme')} · ${formatKm(dist)} from ${ref.label}`}
         actions={<FavButton id={venue.id} isFavourite={isFavourite} />}
-      />
+      >
+        {venue.rating !== null && venue.ratingCount > 0 ? (
+          <span className="header-rating">
+            <Stars value={venue.rating} size={16} /> <strong>{venue.rating.toFixed(1)}</strong> from {plural(venue.ratingCount, 'rating')}
+          </span>
+        ) : (
+          'No ratings yet.'
+        )}
+      </PageHeader>
 
       <div className="detail-split">
         <div className="detail-main">
@@ -187,9 +208,20 @@ export default function LocationDetailView({ id }: { id: string }) {
               label={`Map of ${venue.name}`}
             />
           </section>
-          <Comments locationId={venue.id} />
+          <WeatherBox locationId={venue.id} />
+          {user?.role !== 'admin' && (
+            <section className="card problem-card" aria-labelledby="problem-h">
+              <h2 id="problem-h">Spotted a problem?</h2>
+              <p className="muted">Tell the admin about wrong programme details, facility issues or a bug on this page.</p>
+              <button type="button" className="btn btn-sm" onClick={() => setFeedback(true)}>
+                <Icon name="message" size={15} /> Send feedback
+              </button>
+            </section>
+          )}
+          <Comments locationId={venue.id} onRating={onRating} />
         </aside>
       </div>
+      {feedback && <FeedbackDialog locationId={venue.id} venueName={venue.name} onClose={() => setFeedback(false)} />}
     </div>
   );
 }

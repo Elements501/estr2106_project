@@ -6,7 +6,7 @@
  * Typed wrapper around fetch() for every API endpoint. The session cookie is httpOnly,
  * so the browser sends it automatically and scripts never touch it.
  */
-import type { AdminUser, Booking, CommentItem, EventItem, Meta, User, Venue } from './types';
+import type { AdminStats, AdminUser, Attendee, Booking, CommentItem, EventItem, FeedbackItem, FeedbackStatus, Impact, Meta, Notice, User, Venue, VenueRating, Weather } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -45,7 +45,12 @@ const post = <T>(url: string, body: unknown = {}) => request<T>('POST', url, bod
 const put = <T>(url: string, body: unknown = {}) => request<T>('PUT', url, body);
 const del = <T>(url: string) => request<T>('DELETE', url);
 
-export type EventInput = Partial<Omit<EventItem, 'id' | 'likeCount' | 'liked' | 'bookingCount' | 'booked'>>;
+export type EventInput = Record<string, string | boolean | null>;
+export interface BookingInput {
+  fullName: string;
+  phone: string;
+  people: number;
+}
 export type VenueInput = Pick<Venue, 'name' | 'district' | 'latitude' | 'longitude' | 'address' | 'phone'>;
 
 export const api = {
@@ -57,9 +62,12 @@ export const api = {
   meta: () => get<Meta>('/api/meta'),
   locations: () => get<{ locations: Venue[] }>('/api/locations'),
   location: (id: string) => get<{ location: Venue; events: EventItem[] }>(`/api/locations/${id}`),
+  weather: (id: string) => get<{ weather: Weather }>(`/api/locations/${id}/weather`),
   comments: (id: string) => get<{ comments: CommentItem[] }>(`/api/locations/${id}/comments`),
-  addComment: (id: string, text: string) => post<{ comment: CommentItem }>(`/api/locations/${id}/comments`, { text }),
-  deleteComment: (id: string) => del<{ ok: true }>(`/api/comments/${id}`),
+  addComment: (id: string, text: string, rating: number) =>
+    post<{ comment: CommentItem; venue: VenueRating }>(`/api/locations/${id}/comments`, { text, rating }),
+  editComment: (id: string, text: string, rating: number) => put<{ comment: CommentItem; venue: VenueRating }>(`/api/comments/${id}`, { text, rating }),
+  deleteComment: (id: string) => del<{ ok: true; venue: VenueRating }>(`/api/comments/${id}`),
 
   favourites: () => get<{ locations: Venue[] }>('/api/favourites'),
   addFavourite: (id: string) => put<{ isFavourite: boolean }>(`/api/favourites/${id}`),
@@ -68,15 +76,21 @@ export const api = {
   events: () => get<{ events: EventItem[] }>('/api/events'),
   randomEvent: () => get<{ event: EventItem }>('/api/events/random'),
   toggleLike: (id: string) => post<{ liked: boolean; likeCount: number }>(`/api/events/${id}/like`),
-  book: (id: string) => post<{ booked: boolean; bookingCount: number }>(`/api/events/${id}/booking`),
-  cancelBooking: (id: string) => del<{ booked: boolean; bookingCount: number }>(`/api/events/${id}/booking`),
-  bookings: () => get<{ bookings: Booking[] }>('/api/bookings'),
+  book: (id: string, b: BookingInput) => post<{ event: EventItem }>(`/api/events/${id}/booking`, b),
+  cancelBooking: (id: string) => del<{ event: EventItem }>(`/api/events/${id}/booking`),
+  bookings: () => get<{ bookings: Booking[]; notices: Notice[] }>('/api/bookings'),
+  dismissNotice: (id: string) => del<{ ok: true }>(`/api/notices/${id}`),
+
+  myFeedback: () => get<{ feedback: FeedbackItem[] }>('/api/feedback'),
+  sendFeedback: (topic: string, message: string, locationId?: string | null) =>
+    post<{ feedback: FeedbackItem }>('/api/feedback', { topic, message, locationId: locationId || undefined }),
 
   admin: {
     events: () => get<{ events: EventItem[] }>('/api/admin/events'),
     createEvent: (e: EventInput) => post<{ event: EventItem }>('/api/admin/events', e),
     updateEvent: (id: string, e: EventInput) => put<{ event: EventItem }>(`/api/admin/events/${id}`, e),
     deleteEvent: (id: string) => del<{ ok: true }>(`/api/admin/events/${id}`),
+    attendees: (id: string) => get<{ bookings: Attendee[] }>(`/api/admin/events/${id}/bookings`),
     users: () => get<{ users: AdminUser[] }>('/api/admin/users'),
     createUser: (username: string, password: string) => post<{ user: AdminUser }>('/api/admin/users', { username, password }),
     updateUser: (id: string, username: string, password: string) =>
@@ -85,5 +99,10 @@ export const api = {
     createLocation: (v: VenueInput) => post<{ location: Venue }>('/api/admin/locations', v),
     updateLocation: (id: string, v: VenueInput) => put<{ location: Venue }>(`/api/admin/locations/${id}`, v),
     deleteLocation: (id: string) => del<{ ok: true; deletedEvents: number }>(`/api/admin/locations/${id}`),
+    locationImpact: (id: string) => get<Impact>(`/api/admin/locations/${id}/impact`),
+    feedback: () => get<{ feedback: FeedbackItem[] }>('/api/admin/feedback'),
+    feedbackCount: () => get<{ new: number }>('/api/admin/feedback/count'),
+    updateFeedback: (id: string, patch: { status?: FeedbackStatus; reply?: string }) => put<{ feedback: FeedbackItem }>(`/api/admin/feedback/${id}`, patch),
+    stats: () => get<AdminStats>('/api/admin/stats'),
   },
 };

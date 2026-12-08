@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { EmptyState, PageHeader, Spinner } from '../components/Common';
 import { Icon } from '../components/Icon';
+import { RatingFigure } from '../components/Stars';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { Venue } from '../types';
@@ -72,6 +73,9 @@ export default function FavouritesView() {
               </span>
               <span className="roster-stat">
                 <strong>{formatKm(withDistance(v).distance)}</strong> from {ref.label}
+              </span>
+              <span className="roster-rating">
+                <RatingFigure rating={v.rating} count={v.ratingCount} />
               </span>
               <div className="roster-actions">
                 <a className="btn btn-ghost btn-sm" href={`/locations/${v.id}`}>

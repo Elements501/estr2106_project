@@ -9,6 +9,7 @@
 import { Component, useEffect, useRef, type ReactNode } from 'react';
 import { useRouter } from '../router';
 import { useData } from '../state/data';
+import { useTheme } from '../state/theme';
 import { formatDateTime } from '../utils/format';
 import { Icon, type IconName } from './Icon';
 
@@ -48,10 +49,11 @@ export function EmptyState({ icon, title, children }: { icon?: IconName; title: 
 /** The header band's WebGL light layer, loaded lazily; the painted floor shows without it. */
 function HeaderLight() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const { resolved } = useTheme();
   useEffect(() => {
     let handle: { stop: () => void } | null = null;
     let cancelled = false;
-    const dark = document.documentElement.dataset.theme === 'dark';
+    const dark = resolved === 'dark';
     import('../fx/headerFloor')
       .then(({ startHeaderFloor }) => {
         if (!cancelled && ref.current) handle = startHeaderFloor(ref.current, { strength: dark ? 1 : 0.9 });
@@ -63,8 +65,9 @@ function HeaderLight() {
       cancelled = true;
       handle?.stop();
     };
-  }, []);
-  return <canvas ref={ref} className="header-light" aria-hidden="true" />;
+  }, [resolved]);
+  // a fresh canvas per theme: stopping the shader releases the old canvas's WebGL context
+  return <canvas key={resolved} ref={ref} className="header-light" aria-hidden="true" />;
 }
 
 /**
@@ -105,17 +108,31 @@ export function LastUpdated({ compact = false }: { compact?: boolean }) {
   );
 }
 
+// open dialogs, innermost last: only the top one reacts to Esc and Tab
+const modalStack: number[] = [];
+let modalSeq = 0;
+
 export function Modal({ title, onClose, children, footer, wide = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // the latest onClose, so a parent re-render does not re-run the setup (and steal focus)
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const id = ++modalSeq;
+    modalStack.push(id);
     const prev = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not(.modal-close)');
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (modalStack[modalStack.length - 1] !== id) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRef.current();
+        return;
+      }
       // keep Tab inside the dialog
       if (e.key === 'Tab' && ref.current) {
-        const items = [...ref.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+        const items = [...ref.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')];
         if (!items.length) return;
         const firstEl = items[0];
         const lastEl = items[items.length - 1];
@@ -132,16 +149,17 @@ export function Modal({ title, onClose, children, footer, wide = false }: { titl
     document.body.classList.add('modal-open');
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.classList.remove('modal-open');
-      prev?.focus?.();
+      modalStack.splice(modalStack.indexOf(id), 1);
+      if (!modalStack.length) document.body.classList.remove('modal-open');
+      if (prev && document.contains(prev)) prev.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeRef.current()}>
       <div className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn modal-close" onClick={onClose} aria-label="Close">
+          <button className="icon-btn modal-close" onClick={() => closeRef.current()} aria-label="Close">
             <Icon name="x" />
           </button>
         </div>

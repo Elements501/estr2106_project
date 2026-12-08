@@ -6,6 +6,8 @@
  * App shell: header with navigation, theme switch, and the logged-in username with a
  * logout button in the top-right corner. On narrow screens the navigation collapses
  * into a menu (extra feature: adaptive layout). The page ground is the painted floor.
+ * Admin pages get their own frame: an "Admin" header with a "View site" link, and a side
+ * menu (Overview, Events, Venues, Users, Feedback). Admins reach it from "Admin" in the nav.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useRouter } from '../router';
@@ -14,6 +16,8 @@ import { useTheme, type ThemeMode } from '../state/theme';
 import { Icon } from './Icon';
 import { LastUpdated } from './Common';
 import { FloorBackground } from './FloorBackground';
+import { FeedbackDialog } from './FeedbackDialog';
+import { api } from '../api';
 
 const USER_LINKS = [
   { to: '/locations', label: 'Venues' },
@@ -24,10 +28,35 @@ const USER_LINKS = [
 ];
 
 const ADMIN_LINKS = [
-  { to: '/admin/events', label: 'Manage events' },
-  { to: '/admin/users', label: 'Manage users' },
-  { to: '/admin/locations', label: 'Manage venues' },
+  { to: '/admin', label: 'Overview', exact: true },
+  { to: '/admin/events', label: 'Events' },
+  { to: '/admin/locations', label: 'Venues' },
+  { to: '/admin/users', label: 'Users' },
+  { to: '/admin/feedback', label: 'Feedback', badge: true },
 ];
+
+/** Number of new feedback messages, for the admin menu badge. Refreshed on navigation, every minute and after inbox changes. */
+function useNewFeedbackCount(enabled: boolean, path: string) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const load = () =>
+      api.admin
+        .feedbackCount()
+        .then((r) => alive && setCount(r.new))
+        .catch(() => {});
+    load();
+    const t = window.setInterval(() => document.visibilityState === 'visible' && load(), 60000);
+    window.addEventListener('feedback:changed', load);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+      window.removeEventListener('feedback:changed', load);
+    };
+  }, [enabled, path]);
+  return count;
+}
 
 const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: 'system', label: 'Auto' },
@@ -70,6 +99,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const { path, navigate } = useRouter();
   const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState(false);
 
   useEffect(() => setOpen(false), [path]); // close the mobile menu after navigating
 
@@ -79,38 +109,72 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = user?.role === 'admin';
-  const onAdmin = path.startsWith('/admin');
+  const onAdmin = isAdmin && (path === '/admin' || path.startsWith('/admin/'));
+  const newFeedback = useNewFeedbackCount(isAdmin, path);
+
+  const adminLinks = (className: string) =>
+    ADMIN_LINKS.map((l) => (
+      <NavLink key={l.to} to={l.to} exact={l.exact} className={className}>
+        {l.label}
+        {l.badge && newFeedback > 0 && (
+          <span className="nav-badge" aria-label={`${newFeedback} new`}>
+            {newFeedback}
+          </span>
+        )}
+      </NavLink>
+    ));
 
   return (
-    <div className={`shell ${isAdmin ? 'has-admin' : ''}`}>
+    <div className={`shell ${onAdmin ? 'is-admin' : ''}`}>
       <FloorBackground calm={onAdmin} />
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
         Skip to content
       </a>
       <header className="topbar">
         <div className="topbar-inner">
-          <Brand href={isAdmin && onAdmin ? '/admin/events' : '/locations'} />
+          <Brand href={onAdmin ? '/admin' : '/locations'} />
+          {onAdmin && <span className="role-tag admin-badge">Admin</span>}
           <nav className={`nav ${open ? 'open' : ''}`} aria-label="Main">
-            {USER_LINKS.map((l) => (
-              <NavLink key={l.to} to={l.to} className="tab">
-                {l.label}
-              </NavLink>
-            ))}
-            {isAdmin && (
-              <div className="nav-admin-mobile">
-                <span className="nav-group-label">Admin</span>
-                {ADMIN_LINKS.map((l) => (
+            {onAdmin ? (
+              <>
+                <a href="/locations" className="tab view-site">
+                  <Icon name="external" size={15} /> View site
+                </a>
+                <div className="nav-admin-mobile">
+                  <span className="nav-group-label">Admin</span>
+                  {adminLinks('tab')}
+                </div>
+              </>
+            ) : (
+              <>
+                {USER_LINKS.map((l) => (
                   <NavLink key={l.to} to={l.to} className="tab">
                     {l.label}
                   </NavLink>
                 ))}
-              </div>
+                {isAdmin && (
+                  <NavLink to="/admin" className="tab tab-admin">
+                    <Icon name="shield" size={15} /> Admin
+                  </NavLink>
+                )}
+                {!isAdmin && (
+                  <button type="button" className="tab tab-button only-menu" onClick={() => setFeedback(true)}>
+                    Send feedback
+                  </button>
+                )}
+              </>
             )}
             <div className="nav-mobile-foot">
               <ThemeToggle />
             </div>
           </nav>
           <div className="topbar-right">
+            {!isAdmin && (
+              <button type="button" className="btn btn-ghost btn-sm feedback-btn" onClick={() => setFeedback(true)} title="Send feedback to the admin">
+                <Icon name="message" size={16} />
+                <span>Feedback</span>
+              </button>
+            )}
             <ThemeToggle />
             {user && (
               <div className="user-chip" title={`Logged in as ${user.username} (${user.role})`}>
@@ -118,7 +182,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   {user.username.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="user-name">{user.username}</span>
-                {isAdmin && <span className="role-tag">Admin</span>}
+                {isAdmin && !onAdmin && <span className="role-tag">Admin</span>}
               </div>
             )}
             <button className="btn btn-ghost btn-sm logout-btn" onClick={doLogout}>
@@ -130,31 +194,29 @@ export function Layout({ children }: { children: ReactNode }) {
             </button>
           </div>
         </div>
-        {isAdmin && (
-          <nav className="adminbar" aria-label="Admin">
-            <div className="adminbar-inner">
-              <span className="adminbar-label">
-                <Icon name="shield" size={14} /> Admin
-              </span>
-              {ADMIN_LINKS.map((l) => (
-                <NavLink key={l.to} to={l.to} className="tab">
-                  {l.label}
-                </NavLink>
-              ))}
-            </div>
-          </nav>
-        )}
       </header>
-      <main id="main" tabIndex={-1} className="main">
-        {children}
-      </main>
+      {onAdmin ? (
+        <div className="admin-shell">
+          <nav className="admin-side" aria-label="Admin">
+            {adminLinks('side-link')}
+          </nav>
+          <main id="main" tabIndex={-1} className="admin-main">
+            {children}
+          </main>
+        </div>
+      ) : (
+        <main id="main" tabIndex={-1} className="main">
+          {children}
+        </main>
+      )}
       <footer className="footer">
         <LastUpdated />
         <span>
           Data: LCSD Community Recreation and Sports Programmes &amp; Sports Centres (data.gov.hk). Map ©
-          OpenStreetMap contributors.
+          OpenStreetMap contributors. Weather: Hong Kong Observatory.
         </span>
       </footer>
+      {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>
   );
 }

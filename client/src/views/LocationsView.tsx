@@ -7,17 +7,19 @@
  * with keyword / area / distance filters that update the table AND the map instantly.
  * Selecting a venue (its number, or its pin) draws the teal selection line to the map.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState, LastUpdated, PageHeader, Spinner } from '../components/Common';
 import { FilterBar } from '../components/FilterBar';
 import { LeafletMap, type MapMarker } from '../components/LeafletMap';
 import { SelectionLine } from '../components/SelectionLine';
 import { VenueTable } from '../components/VenueTable';
-import { useData } from '../state/data';
+import { PICKED_POINT, useData } from '../state/data';
+import { useToast } from '../state/toast';
 import { formatKm, plural } from '../utils/format';
 
 export default function LocationsView() {
-  const { filtered, loading, error, venues, reload, ref, filters, resetFilters, jersey } = useData();
+  const { filtered, loading, error, venues, reload, ref, setRef, filters, resetFilters, jersey, picking } = useData();
+  const toast = useToast();
   const [hover, setHover] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [map, setMap] = useState<any>(null);
@@ -41,6 +43,14 @@ export default function LocationsView() {
         href: `/locations/${v.id}`,
       })),
     [filtered, jersey]
+  );
+
+  const pick = useCallback(
+    (lat: number, lng: number) => {
+      setRef({ lat, lng, label: PICKED_POINT });
+      toast('Distances are now measured from the point you picked.');
+    },
+    [setRef, toast]
   );
 
   const totalEvents = venues.reduce((n, v) => n + v.eventCount, 0);
@@ -92,6 +102,7 @@ export default function LocationsView() {
                 label="Map of filtered venues"
                 onMap={setMap}
                 onPick={setSelected}
+                onMapClick={picking ? pick : null}
               />
             </div>
             <SelectionLine containerRef={splitRef} selectedId={selected} map={map} />

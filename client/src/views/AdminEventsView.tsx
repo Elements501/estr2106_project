@@ -5,17 +5,21 @@
  *
  * Admin action 1: CRUD stored event details in the local database.
  * Create / read (searchable, paginated table) / update / delete, each with validation.
+ * The table and the edit form sit side by side; the form also holds the in-app booking
+ * settings (places, when booking opens and closes) and the attendee list.
  */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, type EventInput } from '../api';
-import { ConfirmDialog, EmptyState, LastUpdated, Modal, PageHeader, Spinner } from '../components/Common';
+import { EmptyState, LastUpdated, Modal, PageHeader, Spinner } from '../components/Common';
+import { bookingLine } from '../components/EventCard';
 import { Icon } from '../components/Icon';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
-import type { EventItem } from '../types';
-import { eventDates, eventTimes } from '../utils/format';
+import type { Attendee, BookingState, EventItem } from '../types';
+import { eventDates, eventTimes, formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 15;
+const PRESENTER = 'Leisure and Cultural Services Department';
 const EMPTY: Record<string, string> = {
   title: '',
   venueId: '',
@@ -26,7 +30,7 @@ const EMPTY: Record<string, string> = {
   startTime: '',
   endTime: '',
   description: '',
-  presenter: 'Leisure and Cultural Services Department',
+  presenter: PRESENTER,
   targetGroup: '',
   minAge: '',
   maxAge: '',
@@ -35,37 +39,163 @@ const EMPTY: Record<string, string> = {
   placesLeft: '',
   enrolMethod: '',
   url: '',
+  bookingOpens: '',
+  bookingCloses: '',
 };
 
-function toForm(e: EventItem): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const k of Object.keys(EMPTY)) {
-    const v = (e as unknown as Record<string, unknown>)[k];
-    out[k] = v === null || v === undefined ? '' : String(v);
-  }
-  return out;
+/** ISO time -> value for <input type="datetime-local"> (local time) */
+function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function EventForm({ initial, onSaved, onClose }: { initial: EventItem | null; onSaved: (e: EventItem) => void; onClose: () => void }) {
+/** <input type="datetime-local"> value -> ISO time ('' stays '') */
+function fromLocalInput(v: string): string {
+  if (!v) return '';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+interface FormState {
+  fields: Record<string, string>;
+  bookingEnabled: boolean;
+}
+
+function toForm(e: EventItem | null, venueId: string): FormState {
+  if (!e) return { fields: { ...EMPTY, venueId }, bookingEnabled: true };
+  const fields: Record<string, string> = {};
+  for (const k of Object.keys(EMPTY)) {
+    const v = (e as unknown as Record<string, unknown>)[k];
+    fields[k] = v === null || v === undefined ? '' : String(v);
+  }
+  fields.bookingOpens = toLocalInput(e.bookingOpens);
+  fields.bookingCloses = toLocalInput(e.bookingCloses);
+  return { fields, bookingEnabled: e.bookingEnabled };
+}
+
+/** What users would see with the settings in the form (same rules as the server). */
+function previewEvent(form: FormState, current: EventItem | null): EventItem {
+  const f = form.fields;
+  const quota = f.quota === '' ? null : Number(f.quota);
+  const placesLeft = f.placesLeft === '' ? null : Number(f.placesLeft);
+  const capacity = quota !== null && quota > 0 ? quota : placesLeft;
+  const taken = current?.bookingCount || 0;
+  const opens = fromLocalInput(f.bookingOpens) || null;
+  const closes = fromLocalInput(f.bookingCloses) || null;
+  const now = Date.now();
+  let state: BookingState = 'open';
+  if (!form.bookingEnabled) state = 'off';
+  else if (opens && new Date(opens).getTime() > now) state = 'not-open';
+  else if (closes && new Date(closes).getTime() <= now) state = 'closed';
+  else if (capacity !== null && taken >= capacity) state = 'full';
+  return { ...(current || ({} as EventItem)), capacity, bookingCount: taken, bookingOpens: opens, bookingCloses: closes, bookingState: state };
+}
+
+const STATE_WORD: Record<BookingState, string> = { open: 'Open', off: 'Off', 'not-open': 'Not open yet', closed: 'Closed', full: 'Full' };
+
+function AttendeeList({ event, onClose }: { event: EventItem; onClose: () => void }) {
+  const [list, setList] = useState<Attendee[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.admin
+      .attendees(event.id)
+      .then((r) => setList(r.bookings))
+      .catch((e) => setError((e as Error).message));
+  }, [event.id]);
+  const places = (list || []).reduce((n, a) => n + a.people, 0);
+  return (
+    <Modal title={`Attendees: ${event.title}`} onClose={onClose} wide>
+      {error ? (
+        <div className="alert alert-error">{error}</div>
+      ) : list === null ? (
+        <Spinner />
+      ) : list.length === 0 ? (
+        <p className="muted">Nobody has booked this programme yet.</p>
+      ) : (
+        <>
+          <p className="muted">
+            {list.length} booking{list.length === 1 ? '' : 's'}, {places} place{places === 1 ? '' : 's'}
+            {event.capacity !== null ? ` of ${event.capacity}` : ''}.
+          </p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Full name</th>
+                  <th>Phone</th>
+                  <th className="num">People</th>
+                  <th className="hide-sm">User</th>
+                  <th className="hide-sm">Booked</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <strong>{a.fullName || '—'}</strong>
+                    </td>
+                    <td>{a.phone ? <a href={`tel:${a.phone.replace(/\s/g, '')}`}>{a.phone}</a> : '—'}</td>
+                    <td className="num">{a.people}</td>
+                    <td className="hide-sm">{a.username}</td>
+                    <td className="hide-sm">{formatDateTime(a.bookedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+function EventForm({
+  initial,
+  onSaved,
+  onDeleted,
+  onDirty,
+}: {
+  initial: EventItem | null;
+  onSaved: (e: EventItem) => void;
+  onDeleted: (id: string) => void;
+  onDirty: (dirty: boolean) => void;
+}) {
   const { venues } = useData();
   const toast = useToast();
-  const [form, setForm] = useState<Record<string, string>>(() => (initial ? toForm(initial) : { ...EMPTY, venueId: venues[0]?.id || '' }));
+  const [start] = useState(() => toForm(initial, venues[0]?.id || ''));
+  const [form, setForm] = useState<FormState>(start);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const [confirming, setConfirming] = useState(false);
+  const [attendees, setAttendees] = useState(false);
+  const f = form.fields;
+  const set = (k: string) => (e: { target: { value: string } }) => setForm((s) => ({ ...s, fields: { ...s.fields, [k]: e.target.value } }));
+
+  const dirty = JSON.stringify(form) !== JSON.stringify(start);
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!form.title.trim() || !form.venueId || !form.startDate) {
+    if (!f.title.trim() || !f.venueId || !f.startDate) {
       setError('Title, venue and start date are required.');
+      return;
+    }
+    const opens = fromLocalInput(f.bookingOpens);
+    const closes = fromLocalInput(f.bookingCloses);
+    if (opens && closes && closes <= opens) {
+      setError('Booking must close after it opens.');
       return;
     }
     setBusy(true);
     try {
-      const body = form as unknown as EventInput;
+      const body: EventInput = { ...f, bookingOpens: opens || null, bookingCloses: closes || null, bookingEnabled: form.bookingEnabled };
       const r = initial ? await api.admin.updateEvent(initial.id, body) : await api.admin.createEvent(body);
-      toast(initial ? 'Event updated' : 'Event created');
+      toast(initial ? 'Programme saved' : 'Programme created');
+      onDirty(false);
       onSaved(r.event);
     } catch (err) {
       setError((err as Error).message);
@@ -73,39 +203,45 @@ function EventForm({ initial, onSaved, onClose }: { initial: EventItem | null; o
     }
   };
 
+  const remove = async () => {
+    if (!initial) return;
+    setBusy(true);
+    try {
+      await api.admin.deleteEvent(initial.id);
+      toast('Programme deleted');
+      onDirty(false);
+      onDeleted(initial.id);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+
   const field = (k: string, label: string, props: Record<string, unknown> = {}) => (
     <label className="form-field">
       <span>{label}</span>
-      <input value={form[k]} onChange={set(k)} {...props} />
+      <input value={f[k]} onChange={set(k)} {...props} />
     </label>
   );
 
+  const preview = previewEvent(form, initial);
+
   return (
-    <Modal
-      title={initial ? 'Edit event' : 'New event'}
-      onClose={onClose}
-      wide
-      footer={
-        <>
-          <button className="btn btn-ghost" type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" form="event-form" disabled={busy}>
-            {busy ? 'Saving…' : initial ? 'Save changes' : 'Create event'}
-          </button>
-        </>
-      }
-    >
-      <form id="event-form" className="form-grid" onSubmit={submit} noValidate>
-        {error && (
-          <div className="alert alert-error span-2" role="alert">
-            {error}
-          </div>
-        )}
+    <form className="panel admin-form" onSubmit={submit} noValidate aria-labelledby="event-form-h">
+      <h2 id="event-form-h" className="admin-form-title">
+        {initial ? 'Edit programme' : 'New programme'}
+      </h2>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="form-grid">
         <div className="span-2">{field('title', 'Title *', { required: true, maxLength: 300 })}</div>
-        <label className="form-field">
+        <label className="form-field span-2">
           <span>Venue *</span>
-          <select value={form.venueId} onChange={set('venueId')} required>
+          <select value={f.venueId} onChange={set('venueId')} required>
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
@@ -113,49 +249,105 @@ function EventForm({ initial, onSaved, onClose }: { initial: EventItem | null; o
             ))}
           </select>
         </label>
-        {field('activityType', 'Activity type', { placeholder: 'e.g. Badminton' })}
         {field('startDate', 'Start date *', { type: 'date', required: true })}
         {field('endDate', 'End date', { type: 'date' })}
-        {field('startTime', 'Start time', { type: 'time' })}
-        {field('endTime', 'End time', { type: 'time' })}
+        {field('startTime', 'Starts', { type: 'time' })}
+        {field('endTime', 'Ends', { type: 'time' })}
+        <label className="form-field span-2">
+          <span>Description</span>
+          <textarea rows={3} value={f.description} onChange={set('description')} maxLength={3000} />
+        </label>
+        {field('activityType', 'Activity type', { placeholder: 'e.g. Badminton' })}
         {field('days', 'Days', { placeholder: 'e.g. Mon, Wed' })}
         {field('targetGroup', 'Target group', { placeholder: 'e.g. General' })}
-        {field('minAge', 'Min age', { type: 'number', min: 0, max: 120 })}
-        {field('maxAge', 'Max age', { type: 'number', min: 0, max: 120 })}
         {field('fee', 'Fee (HK$)', { type: 'number', min: 0, step: '0.1' })}
-        {field('quota', 'Quota', { type: 'number', min: 0 })}
-        {field('placesLeft', 'Places left', { type: 'number', min: 0 })}
+        {field('minAge', 'Min age', { type: 'number', min: 0, max: 120 })}
+        {field('maxAge', 'Max age', { type: 'number', min: 0, max: 199, title: '199 means no upper limit (LCSD data)' })}
         <label className="form-field">
           <span>Enrolment method</span>
-          <select value={form.enrolMethod} onChange={set('enrolMethod')}>
+          <select value={f.enrolMethod} onChange={set('enrolMethod')}>
             <option value="">—</option>
             <option value="FCFS">FCFS (first come, first served)</option>
             <option value="BALLOT">BALLOT</option>
             <option value="WALKIN">WALKIN</option>
           </select>
         </label>
-        <div className="span-2">{field('presenter', 'Presenter / provider')}</div>
-        <label className="form-field span-2">
-          <span>Description</span>
-          <textarea rows={4} value={form.description} onChange={set('description')} maxLength={3000} />
-        </label>
+        {field('placesLeft', 'LCSD places left', { type: 'number', min: 0 })}
+        <div className="span-2">{field('presenter', 'Provider')}</div>
         <div className="span-2">{field('url', 'Programme URL', { type: 'url', placeholder: 'https://…' })}</div>
-      </form>
-    </Modal>
+      </div>
+
+      <fieldset className="form-section">
+        <legend>Booking</legend>
+        <label className="check">
+          <input type="checkbox" checked={form.bookingEnabled} onChange={(e) => setForm((s) => ({ ...s, bookingEnabled: e.target.checked }))} />
+          Take bookings on CourtSide HK
+        </label>
+        {form.bookingEnabled && (
+          <div className="form-grid">
+            <div className="span-2">{field('quota', 'Places (quota)', { type: 'number', min: 0, placeholder: 'Empty = LCSD places left, or no limit' })}</div>
+            {field('bookingOpens', 'Booking opens', { type: 'datetime-local' })}
+            {field('bookingCloses', 'Booking closes', { type: 'datetime-local' })}
+          </div>
+        )}
+        <p className="form-note">
+          Users see: <strong>{bookingLine(preview)}</strong>. The booking form asks for full name, phone and number of people (1 to 3).
+        </p>
+        {initial && (
+          <p className="form-note">
+            {initial.bookingsMade} booking{initial.bookingsMade === 1 ? '' : 's'} so far ({initial.bookingCount} place{initial.bookingCount === 1 ? '' : 's'}).{' '}
+            <button type="button" className="link-btn" onClick={() => setAttendees(true)}>
+              View attendee list
+            </button>
+          </p>
+        )}
+      </fieldset>
+
+      <div className="admin-form-actions">
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy && !confirming ? 'Saving…' : initial ? 'Save changes' : 'Create programme'}
+        </button>
+        {initial && !confirming && (
+          <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)} disabled={busy}>
+            <Icon name="trash" size={16} /> Delete
+          </button>
+        )}
+      </div>
+      {initial && confirming && (
+        <div className="confirm-inline" role="alertdialog" aria-labelledby="del-ev-h">
+          <p id="del-ev-h">
+            Delete <strong>{initial.title}</strong>?{' '}
+            {initial.bookingsMade
+              ? `Its ${initial.bookingsMade} booking${initial.bookingsMade === 1 ? '' : 's'} will be cancelled and the users told on their My bookings page.`
+              : 'Nobody has booked it.'}{' '}
+            Its likes go too.
+          </p>
+          <div className="admin-form-actions">
+            <button type="button" className="btn btn-danger" onClick={remove} disabled={busy}>
+              {busy ? 'Deleting…' : 'Delete programme'}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={busy}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
+      {attendees && initial && <AttendeeList event={initial} onClose={() => setAttendees(false)} />}
+    </form>
   );
 }
 
 export default function AdminEventsView() {
   const { venues, reload, reloadMeta } = useData();
-  const toast = useToast();
   const [events, setEvents] = useState<EventItem[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [venue, setVenue] = useState('');
   const [page, setPage] = useState(0);
-  const [editing, setEditing] = useState<EventItem | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<EventItem | null>(null);
-  const [busy, setBusy] = useState(false);
+  // the programme in the form: an event, or 'new'; the key re-creates the form on change
+  const [selected, setSelected] = useState<EventItem | 'new'>('new');
+  const [formKey, setFormKey] = useState(0);
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     api.admin
@@ -172,7 +364,8 @@ export default function AdminEventsView() {
     );
   }, [events, q, venue]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-  const slice = shown.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  const current = Math.min(page, pages - 1);
+  const slice = shown.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE);
 
   // venue event counts + last-updated time change after every write
   const afterWrite = () => {
@@ -180,46 +373,50 @@ export default function AdminEventsView() {
     reloadMeta();
   };
 
+  const select = (next: EventItem | 'new') => {
+    if (dirty && !window.confirm('Discard the changes in the form?')) return;
+    setSelected(next);
+    setDirty(false);
+    setFormKey((k) => k + 1);
+    document.querySelector('.admin-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
   const saved = (e: EventItem) => {
     setEvents((list) => {
       const l = list || [];
       return l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? e : x)) : [e, ...l];
     });
-    setEditing(null);
+    setSelected(e);
+    setDirty(false);
+    setFormKey((k) => k + 1);
     afterWrite();
   };
 
-  const confirmDelete = async () => {
-    if (!deleting) return;
-    setBusy(true);
-    try {
-      await api.admin.deleteEvent(deleting.id);
-      setEvents((l) => (l || []).filter((x) => x.id !== deleting.id));
-      toast('Event deleted');
-      setDeleting(null);
-      afterWrite();
-    } catch (e) {
-      toast((e as Error).message, 'error');
-    } finally {
-      setBusy(false);
-    }
+  const deleted = (id: string) => {
+    setEvents((l) => (l || []).filter((x) => x.id !== id));
+    setSelected('new');
+    setDirty(false);
+    setFormKey((k) => k + 1);
+    afterWrite();
   };
+
+  const selectedId = selected === 'new' ? null : selected.id;
 
   return (
     <div className="page">
       <PageHeader
-       
-        title="Manage events"
+        title="Programmes"
+        meta={events ? `${shown.length} of ${events.length} events` : undefined}
         actions={
           <>
             <LastUpdated compact />
-            <button className="btn btn-primary" onClick={() => setEditing('new')} disabled={!venues.length}>
-              <Icon name="plus" /> New event
+            <button className="btn btn-primary" onClick={() => select('new')} disabled={!venues.length}>
+              <Icon name="plus" /> New programme
             </button>
           </>
         }
       >
-        Create, view, edit and delete the events stored in the local database.
+        Create, view, edit and delete the events stored in the local database, and set how they take bookings.
       </PageHeader>
 
       {error ? (
@@ -245,90 +442,84 @@ export default function AdminEventsView() {
                 ))}
               </select>
             </label>
-            <div className="filter-summary">
-              <span>
-                <strong>{shown.length}</strong> of {events.length} events
-              </span>
-            </div>
           </section>
 
-          <div className="table-wrap">
-            <table className="table admin-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th className="hide-sm">Venue</th>
-                  <th>Date</th>
-                  <th className="hide-sm">Time</th>
-                  <th className="num hide-sm">Likes</th>
-                  <th className="num">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {slice.map((e) => (
-                  <tr key={e.id}>
-                    <td>
-                      <strong>{e.title}</strong>
-                      <div className="cell-sub">
-                        {e.activityType}
-                        {e.activityNo && ` · ${e.activityNo}`}
-                      </div>
-                    </td>
-                    <td className="hide-sm">{e.venueName}</td>
-                    <td>{eventDates(e)}</td>
-                    <td className="hide-sm">{eventTimes(e) || '—'}</td>
-                    <td className="num hide-sm">{e.likeCount}</td>
-                    <td className="num row-actions">
-                      <button className="icon-btn" onClick={() => setEditing(e)} aria-label={`Edit ${e.title}`} title="Edit">
-                        <Icon name="edit" />
-                      </button>
-                      <button className="icon-btn danger" onClick={() => setDeleting(e)} aria-label={`Delete ${e.title}`} title="Delete">
-                        <Icon name="trash" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {!slice.length && (
-                  <tr>
-                    <td colSpan={6} className="muted center">
-                      No events found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div className="admin-split">
+            <div className="admin-split-main">
+              <div className="table-wrap">
+                <table className="table admin-table">
+                  <thead>
+                    <tr>
+                      <th>Programme</th>
+                      <th>Date</th>
+                      <th className="hide-sm">Time</th>
+                      <th className="hide-md">Booking</th>
+                      <th className="num hide-md">Likes</th>
+                      <th className="num">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {slice.map((e) => (
+                      <tr key={e.id} className={e.id === selectedId ? 'selected' : ''} aria-selected={e.id === selectedId}>
+                        <td>
+                          <strong>{e.title}</strong>
+                          <div className="cell-sub">
+                            {e.venueName}
+                            {e.activityNo && ` · ${e.activityNo}`}
+                          </div>
+                        </td>
+                        <td>{eventDates(e)}</td>
+                        <td className="hide-sm">{eventTimes(e) || '—'}</td>
+                        <td className="hide-md">
+                          <span className={`tag booking-${e.bookingState}`}>{STATE_WORD[e.bookingState]}</span>
+                          <div className="cell-sub">
+                            {e.bookingCount}
+                            {e.capacity !== null ? `/${e.capacity}` : ''} places
+                          </div>
+                        </td>
+                        <td className="num hide-md">{e.likeCount}</td>
+                        <td className="num row-actions">
+                          <button className="icon-btn" onClick={() => select(e)} aria-label={`Edit ${e.title}`} title="Edit">
+                            <Icon name="edit" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {!slice.length && (
+                      <tr>
+                        <td colSpan={6} className="muted center">
+                          No events found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {pages > 1 && (
+                <nav className="pager" aria-label="Pages">
+                  <button className="btn btn-sm" disabled={current === 0} onClick={() => setPage(current - 1)}>
+                    Previous
+                  </button>
+                  <span>
+                    Page {current + 1} of {pages}
+                  </span>
+                  <button className="btn btn-sm" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
+                    Next
+                  </button>
+                </nav>
+              )}
+            </div>
+            <div className="admin-split-side">
+              {venues.length ? (
+                <EventForm key={formKey} initial={selected === 'new' ? null : selected} onSaved={saved} onDeleted={deleted} onDirty={setDirty} />
+              ) : (
+                <EmptyState title="No venues">Add a venue first.</EmptyState>
+              )}
+            </div>
           </div>
-          {pages > 1 && (
-            <nav className="pager" aria-label="Pages">
-              <button className="btn btn-sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                Previous
-              </button>
-              <span>
-                Page {page + 1} of {pages}
-              </span>
-              <button className="btn btn-sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
-                Next
-              </button>
-            </nav>
-          )}
         </>
-      )}
-
-      {editing && <EventForm initial={editing === 'new' ? null : editing} onSaved={saved} onClose={() => setEditing(null)} />}
-      {deleting && (
-        <ConfirmDialog
-          title="Delete event?"
-          message={
-            <>
-              <strong>{deleting.title}</strong> at {deleting.venueName} will be removed permanently, together with its bookings.
-            </>
-          }
-          busy={busy}
-          onConfirm={confirmDelete}
-          onCancel={() => setDeleting(null)}
-        />
       )}
     </div>
   );

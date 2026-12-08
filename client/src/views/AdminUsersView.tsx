@@ -4,21 +4,25 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * Admin action 2: CRUD user data (username and password). Passwords are hashed on the
- * server and never sent back; leaving the password blank on edit keeps the old one.
+ * server and never sent back. New users are added above the table; renaming a user or
+ * resetting a password happens in the user's row.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
-import { ConfirmDialog, EmptyState, Modal, PageHeader, Spinner } from '../components/Common';
+import { ConfirmDialog, EmptyState, PageHeader, Spinner } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { useAuth } from '../state/auth';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { AdminUser } from '../types';
-import { formatDateTime } from '../utils/format';
+import { formatDay, plural } from '../utils/format';
 
-function UserForm({ initial, onSaved, onClose }: { initial: AdminUser | null; onSaved: (u: AdminUser) => void; onClose: () => void }) {
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
+const USERNAME_HELP = 'Username: 3-30 characters, letters, digits, ".", "_" or "-".';
+
+function AddUser({ onAdded }: { onAdded: (u: AdminUser) => void }) {
   const toast = useToast();
-  const [username, setUsername] = useState(initial?.username || '');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,22 +30,64 @@ function UserForm({ initial, onSaved, onClose }: { initial: AdminUser | null; on
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!/^[A-Za-z0-9_.-]{3,30}$/.test(username.trim())) {
-      setError('Username: 3-30 characters, letters, digits, ".", "_" or "-".');
-      return;
-    }
-    if (!initial && password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-    if (initial && password && password.length < 6) {
-      setError('New password must be at least 6 characters (or leave it blank).');
-      return;
-    }
+    if (!USERNAME_RE.test(username.trim())) return setError(USERNAME_HELP);
+    if (password.length < 6) return setError('Password must be at least 6 characters.');
     setBusy(true);
     try {
-      const r = initial ? await api.admin.updateUser(initial.id, username.trim(), password) : await api.admin.createUser(username.trim(), password);
-      toast(initial ? 'User updated' : 'User created');
+      const r = await api.admin.createUser(username.trim(), password);
+      toast(`User "${r.user.username}" created`);
+      setUsername('');
+      setPassword('');
+      onAdded(r.user);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="panel add-user" onSubmit={submit} noValidate aria-label="Add user">
+      <div className="add-user-row">
+        <label className="form-field">
+          <span>Username</span>
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" maxLength={30} />
+        </label>
+        <label className="form-field">
+          <span>Password</span>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={100} />
+        </label>
+        <button className="btn btn-primary" disabled={busy}>
+          <Icon name="plus" /> {busy ? 'Adding…' : 'Add user'}
+        </button>
+      </div>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+      <p className="muted small">Passwords are stored as salted scrypt hashes. Admins can reset a password but never see it.</p>
+    </form>
+  );
+}
+
+/** Rename and / or reset the password, inside the user's row. */
+function EditRow({ user, mode, onSaved, onCancel }: { user: AdminUser; mode: 'rename' | 'password'; onSaved: (u: AdminUser) => void; onCancel: () => void }) {
+  const toast = useToast();
+  const [username, setUsername] = useState(user.username);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!USERNAME_RE.test(username.trim())) return setError(USERNAME_HELP);
+    if (mode === 'password' && password.length < 6) return setError('New password must be at least 6 characters.');
+    setBusy(true);
+    try {
+      const r = await api.admin.updateUser(user.id, username.trim(), mode === 'password' ? password : '');
+      toast(mode === 'password' ? `Password reset for "${r.user.username}"` : `Renamed to "${r.user.username}"`);
       onSaved(r.user);
     } catch (err) {
       setError((err as Error).message);
@@ -50,37 +96,32 @@ function UserForm({ initial, onSaved, onClose }: { initial: AdminUser | null; on
   };
 
   return (
-    <Modal
-      title={initial ? `Edit user "${initial.username}"` : 'New user'}
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn btn-ghost" type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" form="user-form" disabled={busy}>
-            {busy ? 'Saving…' : initial ? 'Save changes' : 'Create user'}
-          </button>
-        </>
-      }
-    >
-      <form id="user-form" className="form-stack" onSubmit={submit} noValidate>
-        {error && (
-          <div className="alert alert-error" role="alert">
-            {error}
-          </div>
-        )}
+    <form className="row-edit" onSubmit={submit} noValidate onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
+      {mode === 'rename' ? (
         <label className="form-field">
-          <span>Username *</span>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" maxLength={30} />
+          <span>Username</span>
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" maxLength={30} autoFocus />
         </label>
+      ) : (
         <label className="form-field">
-          <span>{initial ? 'New password (leave blank to keep)' : 'Password *'}</span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={100} />
+          <span>New password for {user.username}</span>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={100} autoFocus />
         </label>
-        <p className="muted small">Passwords are stored as salted scrypt hashes and are never shown.</p>
-      </form>
-    </Modal>
+      )}
+      <div className="row-edit-actions">
+        <button className="btn btn-primary btn-sm" disabled={busy}>
+          {busy ? 'Saving…' : 'Save changes'}
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -90,7 +131,7 @@ export default function AdminUsersView() {
   const toast = useToast();
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState<AdminUser | 'new' | null>(null);
+  const [editing, setEditing] = useState<{ id: string; mode: 'rename' | 'password' } | null>(null);
   const [deleting, setDeleting] = useState<AdminUser | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -101,7 +142,7 @@ export default function AdminUsersView() {
       .catch((e) => setError((e as Error).message));
   }, []);
 
-  const saved = (u: AdminUser) => {
+  const upsert = (u: AdminUser) => {
     setUsers((list) => {
       const l = list || [];
       return l.some((x) => x.id === u.id) ? l.map((x) => (x.id === u.id ? u : x)) : [...l, u];
@@ -128,15 +169,7 @@ export default function AdminUsersView() {
 
   return (
     <div className="page">
-      <PageHeader
-       
-        title="Manage users"
-        actions={
-          <button className="btn btn-primary" onClick={() => setEditing('new')}>
-            <Icon name="plus" /> New user
-          </button>
-        }
-      >
+      <PageHeader title="Users" meta={users ? plural(users.length, 'account') : undefined}>
         Create, view, edit and delete user accounts (username and password).
       </PageHeader>
       {error ? (
@@ -144,63 +177,81 @@ export default function AdminUsersView() {
       ) : users === null ? (
         <Spinner />
       ) : (
-        <div className="table-wrap">
-          <table className="table admin-table">
-            <thead>
-              <tr>
-                <th>Username</th>
-                <th>Role</th>
-                <th className="hide-sm">Created</th>
-                <th className="num hide-sm">Favourites</th>
-                <th className="num">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <span className="user-cell">
-                      <span className="avatar avatar-sm" aria-hidden="true">
-                        {u.username.slice(0, 1).toUpperCase()}
-                      </span>
-                      <strong>{u.username}</strong>
-                      {u.id === me?.id && <span className="muted small">(you)</span>}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`tag ${u.role === 'admin' ? 'tag-accent' : ''}`}>{u.role}</span>
-                  </td>
-                  <td className="hide-sm">{formatDateTime(u.createdAt)}</td>
-                  <td className="num hide-sm">{u.favouriteCount}</td>
-                  <td className="num row-actions">
-                    <button className="icon-btn" onClick={() => setEditing(u)} aria-label={`Edit ${u.username}`} title="Edit">
-                      <Icon name="edit" />
-                    </button>
-                    <button
-                      className="icon-btn danger"
-                      onClick={() => setDeleting(u)}
-                      disabled={u.id === me?.id}
-                      aria-label={`Delete ${u.username}`}
-                      title={u.id === me?.id ? 'You cannot delete yourself' : 'Delete'}
-                    >
-                      <Icon name="trash" />
-                    </button>
-                  </td>
+        <div className="stack-lg">
+          <AddUser onAdded={upsert} />
+          <div className="table-wrap">
+            <table className="table admin-table">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th className="hide-sm">Joined</th>
+                  <th className="num hide-sm">Comments</th>
+                  <th className="num hide-sm">Bookings</th>
+                  <th className="num hide-md">Favourites</th>
+                  <th className="num">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <Fragment key={u.id}>
+                    <tr className={editing?.id === u.id ? 'selected' : ''}>
+                      <td>
+                        <span className="user-cell">
+                          <span className="avatar avatar-sm" aria-hidden="true">
+                            {u.username.slice(0, 1).toUpperCase()}
+                          </span>
+                          <strong>{u.username}</strong>
+                          {u.id === me?.id && <span className="muted small">(you)</span>}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`tag ${u.role === 'admin' ? 'tag-accent' : ''}`}>{u.role}</span>
+                      </td>
+                      <td className="hide-sm">{formatDay(u.createdAt)}</td>
+                      <td className="num hide-sm">{u.commentCount}</td>
+                      <td className="num hide-sm">{u.bookingCount}</td>
+                      <td className="num hide-md">{u.favouriteCount}</td>
+                      <td className="num row-actions text-actions">
+                        <button className="link-btn" onClick={() => setEditing({ id: u.id, mode: 'rename' })}>
+                          Rename
+                        </button>
+                        <button className="link-btn" onClick={() => setEditing({ id: u.id, mode: 'password' })}>
+                          Reset password
+                        </button>
+                        <button
+                          className="link-btn danger"
+                          onClick={() => setDeleting(u)}
+                          disabled={u.id === me?.id}
+                          title={u.id === me?.id ? 'You cannot delete yourself' : undefined}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                    {editing?.id === u.id && (
+                      <tr className="row-edit-tr">
+                        <td colSpan={7}>
+                          <EditRow key={editing.mode} user={u} mode={editing.mode} onSaved={upsert} onCancel={() => setEditing(null)} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-      {editing && <UserForm initial={editing === 'new' ? null : editing} onSaved={saved} onClose={() => setEditing(null)} />}
       {deleting && (
         <ConfirmDialog
           title="Delete user?"
           message={
             <>
-              <strong>{deleting.username}</strong> will be deleted, together with their comments, likes and bookings.
+              <strong>{deleting.username}</strong> will be deleted, together with their {plural(deleting.commentCount, 'comment')},{' '}
+              {plural(deleting.bookingCount, 'booking')}, likes and feedback.
             </>
           }
           busy={busy}

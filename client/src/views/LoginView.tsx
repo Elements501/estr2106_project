@@ -35,8 +35,9 @@ export default function LoginView() {
     setBusy(true);
     try {
       const u = await login(username.trim(), password, role);
-      const safeNext = next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login') ? next : null;
-      navigate(safeNext || (u.role === 'admin' ? '/admin/events' : '/locations'), { replace: true });
+      // only same-site paths ("/\x" is read by browsers as "//x", another site)
+      const safeNext = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !next.startsWith('/login') ? next : null;
+      navigate(safeNext || (u.role === 'admin' ? '/admin' : '/locations'), { replace: true });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

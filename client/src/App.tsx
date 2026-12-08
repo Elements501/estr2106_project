@@ -28,9 +28,11 @@ const ROUTES: RouteDef[] = [
   { path: '/events', title: 'Events', view: lazy(() => import('./views/EventsView')) },
   { path: '/favourites', title: 'Favourites', view: lazy(() => import('./views/FavouritesView')) },
   { path: '/bookings', title: 'My bookings', view: lazy(() => import('./views/BookingsView')) },
+  { path: '/admin', title: 'Admin overview', view: lazy(() => import('./views/AdminOverviewView')), admin: true },
   { path: '/admin/events', title: 'Manage events', view: lazy(() => import('./views/AdminEventsView')), admin: true },
   { path: '/admin/users', title: 'Manage users', view: lazy(() => import('./views/AdminUsersView')), admin: true },
   { path: '/admin/locations', title: 'Manage venues', view: lazy(() => import('./views/AdminLocationsView')), admin: true },
+  { path: '/admin/feedback', title: 'Feedback inbox', view: lazy(() => import('./views/AdminFeedbackView')), admin: true },
 ];
 
 function NotFound() {
@@ -78,14 +80,14 @@ export function App() {
 
   if (!ready) return <Spinner label="Starting CourtSide HK…" />;
 
-  if (path === '/' || path === '') return <Navigate to={user ? (user.role === 'admin' ? '/admin/events' : '/locations') : '/login'} />;
+  if (path === '/' || path === '') return <Navigate to={user ? (user.role === 'admin' ? '/admin' : '/locations') : '/login'} />;
 
   // only authenticated users can see the app's contents
   if (!user && !match?.route.public) {
     const next = path + search;
     return <Navigate to={`/login${next && next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}`} />;
   }
-  if (user && match?.route.path === '/login') return <Navigate to={user.role === 'admin' ? '/admin/events' : '/locations'} />;
+  if (user && match?.route.path === '/login') return <Navigate to={user.role === 'admin' ? '/admin' : '/locations'} />;
 
   const View = match?.route.view;
   const content = (

@@ -4,10 +4,10 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * Converts database documents into the JSON shapes the client expects.
- * Event counts, like counts and booking counts are always computed from the
+ * Event counts, like counts, booking counts and ratings are always computed from the
  * database at request time, so they stay correct after any admin CRUD action.
  */
-const { Event, Booking } = require('../models');
+const { Event, Booking, Comment } = require('../models');
 
 /** Map<locationId, number of events> */
 async function eventCountsByVenue() {
@@ -15,8 +15,17 @@ async function eventCountsByVenue() {
   return new Map(rows.map((r) => [String(r._id), r.n]));
 }
 
-function serializeLocation(loc, counts, favouriteIds = new Set()) {
+/** Map<locationId, { avg, count }> over the comments that carry a star rating. */
+async function ratingsByVenue(locationIds) {
+  const match = { rating: { $gte: 1 } };
+  if (locationIds) match.location = { $in: locationIds };
+  const rows = await Comment.aggregate([{ $match: match }, { $group: { _id: '$location', avg: { $avg: '$rating' }, n: { $sum: 1 } } }]);
+  return new Map(rows.map((r) => [String(r._id), { avg: Math.round(r.avg * 10) / 10, count: r.n }]));
+}
+
+function serializeLocation(loc, counts, favouriteIds = new Set(), ratings = new Map()) {
   const id = String(loc._id);
+  const r = ratings.get(id);
   return {
     id,
     name: loc.name,
@@ -27,25 +36,34 @@ function serializeLocation(loc, counts, favouriteIds = new Set()) {
     phone: loc.phone || '',
     eventCount: counts.get(id) || 0,
     isFavourite: favouriteIds.has(id),
-  };
-}
-
-/** Booking info for a list of events, relative to one user. */
-async function bookingInfo(eventIds, userId) {
-  const [counts, mine] = await Promise.all([
-    Booking.aggregate([{ $match: { event: { $in: eventIds } } }, { $group: { _id: '$event', n: { $sum: 1 } } }]),
-    userId ? Booking.find({ event: { $in: eventIds }, user: userId }).select('event').lean() : [],
-  ]);
-  return {
-    counts: new Map(counts.map((r) => [String(r._id), r.n])),
-    mine: new Set(mine.map((b) => String(b.event))),
+    rating: r ? r.avg : null,
+    ratingCount: r ? r.count : 0,
   };
 }
 
 /**
- * Capacity used by the in-app booking feature: the programme's total quota (QUOTA),
- * else the places left (PLACES_LEFT), else unlimited. In-app bookings are separate from
- * LCSD enrolment, so the total quota is the fairer limit.
+ * Booking info for a list of events, relative to one user:
+ * places taken (a booking takes 1-3 places), number of bookings, and the user's own booking.
+ */
+async function bookingInfo(eventIds, userId) {
+  const [totals, mine] = await Promise.all([
+    Booking.aggregate([
+      { $match: { event: { $in: eventIds } } },
+      { $group: { _id: '$event', places: { $sum: { $ifNull: ['$people', 1] } }, n: { $sum: 1 } } },
+    ]),
+    userId ? Booking.find({ event: { $in: eventIds }, user: userId }).select('event people fullName phone').lean() : [],
+  ]);
+  return {
+    places: new Map(totals.map((r) => [String(r._id), r.places])),
+    bookings: new Map(totals.map((r) => [String(r._id), r.n])),
+    mine: new Map(mine.map((b) => [String(b.event), b])),
+  };
+}
+
+/**
+ * Places available to in-app bookings: the programme's total quota (QUOTA), else the
+ * places left (PLACES_LEFT), else unlimited. In-app bookings are separate from LCSD
+ * enrolment, so the total quota is the fairer limit.
  */
 function capacityOf(ev) {
   if (typeof ev.quota === 'number' && ev.quota > 0) return ev.quota;
@@ -53,10 +71,31 @@ function capacityOf(ev) {
   return null;
 }
 
+/**
+ * Whether the event takes in-app bookings right now:
+ *   'off'       the admin turned bookings off
+ *   'not-open'  booking opens later
+ *   'closed'    booking closing time has passed
+ *   'full'      no places left
+ *   'open'      bookable
+ */
+function bookingState(ev, placesTaken, now = new Date()) {
+  if (ev.bookingEnabled === false) return 'off';
+  if (ev.bookingOpens && new Date(ev.bookingOpens) > now) return 'not-open';
+  if (ev.bookingCloses && new Date(ev.bookingCloses) <= now) return 'closed';
+  const cap = capacityOf(ev);
+  if (cap !== null && placesTaken >= cap) return 'full';
+  return 'open';
+}
+
+const iso = (d) => (d ? new Date(d).toISOString() : null);
+
 function serializeEvent(ev, userId, info, venueOverride) {
   const id = String(ev._id);
   const likes = (ev.likes || []).map(String);
   const venue = venueOverride || ev.venue;
+  const placesTaken = info ? info.places.get(id) || 0 : 0;
+  const mine = info ? info.mine.get(id) : null;
   return {
     id,
     activityNo: ev.activityNo || '',
@@ -83,10 +122,31 @@ function serializeEvent(ev, userId, info, venueOverride) {
     url: ev.url || '',
     likeCount: likes.length,
     liked: userId ? likes.includes(String(userId)) : false,
-    bookingCount: info ? info.counts.get(id) || 0 : 0,
-    booked: info ? info.mine.has(id) : false,
+    // places taken by in-app bookings (each booking takes 1-3 places)
+    bookingCount: placesTaken,
+    bookingsMade: info ? info.bookings.get(id) || 0 : 0,
+    booked: !!mine,
+    myBooking: mine ? { people: mine.people || 1, fullName: mine.fullName || '', phone: mine.phone || '' } : null,
     capacity: capacityOf(ev),
+    bookingEnabled: ev.bookingEnabled !== false,
+    bookingOpens: iso(ev.bookingOpens),
+    bookingCloses: iso(ev.bookingCloses),
+    bookingState: bookingState(ev, placesTaken),
   };
 }
 
-module.exports = { eventCountsByVenue, serializeLocation, bookingInfo, serializeEvent, capacityOf };
+/** Feedback a user sent to the admin. */
+const serializeFeedback = (f) => ({
+  id: String(f._id),
+  username: f.username,
+  topic: f.topic,
+  message: f.message,
+  locationId: f.location ? String(f.location) : null,
+  venueName: f.venueName || '',
+  status: f.status,
+  reply: f.reply || '',
+  repliedAt: f.repliedAt || null,
+  createdAt: f.createdAt,
+});
+
+module.exports = { serializeFeedback, eventCountsByVenue, ratingsByVenue, serializeLocation, bookingInfo, serializeEvent, capacityOf, bookingState };

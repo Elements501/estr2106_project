@@ -22,6 +22,7 @@
         try { mode = localStorage.getItem('courtside-theme') || 'system'; } catch (e) {}
         var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#22403a' : '#e7eeea');
       })();
     </script>
     <!-- self-hosted fonts (Barlow, Barlow Condensed; SIL OFL), copied in by client/build.mjs -->

@@ -7,7 +7,7 @@
  * animation, so working screens stay cheap). Repaints on resize and theme change.
  * `calm` lowers the line paint for admin screens.
  */
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { paintFloor, themeFloorColors } from '../fx/court';
 import { useTheme } from '../state/theme';
 
@@ -15,7 +15,8 @@ export function FloorBackground({ calm = false }: { calm?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { resolved } = useTheme();
 
-  useEffect(() => {
+  // a layout effect, so a theme switch repaints in the same frame as the new colours
+  useLayoutEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');

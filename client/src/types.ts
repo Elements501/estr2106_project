@@ -23,6 +23,9 @@ export interface Venue {
   phone: string;
   eventCount: number;
   isFavourite: boolean;
+  /** average star rating (1 decimal), null when nobody has rated it */
+  rating: number | null;
+  ratingCount: number;
 }
 
 export interface EventItem {
@@ -51,17 +54,35 @@ export interface EventItem {
   url: string;
   likeCount: number;
   liked: boolean;
+  /** places taken by in-app bookings (a booking takes 1-3 places) */
   bookingCount: number;
+  /** number of bookings (people who booked) */
+  bookingsMade: number;
   booked: boolean;
+  myBooking: { people: number; fullName: string; phone: string } | null;
   capacity: number | null;
+  bookingEnabled: boolean;
+  bookingOpens: string | null;
+  bookingCloses: string | null;
+  bookingState: BookingState;
 }
+
+export type BookingState = 'open' | 'off' | 'not-open' | 'closed' | 'full';
 
 export interface CommentItem {
   id: string;
   username: string;
   text: string;
+  rating: number | null;
   createdAt: string;
+  editedAt: string | null;
+  canEdit: boolean;
   canDelete: boolean;
+}
+
+export interface VenueRating {
+  rating: number | null;
+  ratingCount: number;
 }
 
 export interface Meta {
@@ -74,7 +95,73 @@ export interface Meta {
 export interface Booking {
   id: string;
   bookedAt: string;
+  fullName: string;
+  phone: string;
+  people: number;
   event: EventItem;
+}
+
+export interface Notice {
+  id: string;
+  text: string;
+  createdAt: string;
+}
+
+export const FEEDBACK_TOPICS = ['Wrong programme details', 'Facility issue', 'Website problem', 'Something else'] as const;
+export type FeedbackTopic = (typeof FEEDBACK_TOPICS)[number];
+export type FeedbackStatus = 'new' | 'read' | 'resolved';
+
+export interface FeedbackItem {
+  id: string;
+  username: string;
+  topic: FeedbackTopic;
+  message: string;
+  locationId: string | null;
+  venueName: string;
+  status: FeedbackStatus;
+  reply: string;
+  repliedAt: string | null;
+  createdAt: string;
+}
+
+export interface Weather {
+  station: string;
+  temperature: number;
+  humidity: number | null;
+  condition: string;
+  warnings: string[];
+  updatedAt: string | null;
+}
+
+export interface Attendee {
+  id: string;
+  username: string;
+  fullName: string;
+  phone: string;
+  people: number;
+  bookedAt: string;
+}
+
+export interface Impact {
+  events: number;
+  bookings: number;
+  comments: number;
+  favourites: number;
+}
+
+export interface AdminStats {
+  bookingsThisWeek: number;
+  commentsThisWeek: number;
+  users: number;
+  programmes: number;
+  programmesOpen: number;
+  bookingsByVenue: { id: string; name: string; count: number }[];
+  mostFavourited: { id: string; name: string; count: number }[];
+  lowestRated: { id: string; name: string; rating: number; count: number } | null;
+  newFeedback: number;
+  importedAt: string | null;
+  lastUpdated: string | null;
+  lastAction: string;
 }
 
 export interface AdminUser {
@@ -83,6 +170,8 @@ export interface AdminUser {
   role: Role;
   createdAt: string;
   favouriteCount: number;
+  commentCount: number;
+  bookingCount: number;
 }
 
 export interface RefPoint {
@@ -91,7 +180,7 @@ export interface RefPoint {
   label: string;
 }
 
-export type SortKey = 'name' | 'district' | 'distance' | 'events';
+export type SortKey = 'name' | 'district' | 'distance' | 'events' | 'rating';
 
 export interface Filters {
   keyword: string;

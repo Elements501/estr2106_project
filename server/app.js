@@ -24,7 +24,9 @@ function createApp() {
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'same-origin');
+    // Not 'same-origin': OpenStreetMap's tile servers block tile requests that carry no Referer.
+    // This sends only our origin (never paths or queries) to other sites.
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
     next();
   });

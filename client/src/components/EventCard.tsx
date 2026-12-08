@@ -5,23 +5,29 @@
  *
  * Events shown as a fixtures list, with the extra features:
  *  - like button (Facebook-style, count visible to everyone), drawn as a ball
- *  - booking button (book / cancel, capacity = the programme's quota)
+ *  - booking button: a form with full name, phone and 1-3 people; the admin sets the
+ *    places (the programme's quota) and when booking opens and closes
  * FixtureList groups rows under date headers; each row expands to the full details.
  */
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../api';
 import { useToast } from '../state/toast';
 import type { EventItem } from '../types';
 import { eventAge, eventDates, eventFee, eventTimes } from '../utils/format';
+import { Modal } from './Common';
 import { Icon } from './Icon';
 import { ActivityChip } from './Pictogram';
 
 export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e: EventItem) => void }) {
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  // a ref, not `disabled`: disabling the focused button would drop keyboard focus to <body>
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
   const [pop, setPop] = useState(false);
   const toggle = async () => {
-    setBusy(true);
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
     // optimistic update, rolled back on error
     const optimistic = { ...event, liked: !event.liked, likeCount: event.likeCount + (event.liked ? -1 : 1) };
     onChange(optimistic);
@@ -36,7 +42,8 @@ export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e
       onChange(event);
       toast((e as Error).message, 'error');
     } finally {
-      setBusy(false);
+      busy.current = false;
+      setPending(false);
     }
   };
   return (
@@ -44,7 +51,7 @@ export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e
       type="button"
       className={`like-btn ${event.liked ? 'on' : ''} ${pop ? 'pop' : ''}`}
       onClick={toggle}
-      disabled={busy}
+      aria-disabled={pending || undefined}
       aria-pressed={event.liked}
       aria-label={`${event.liked ? 'Unlike' : 'Like'} (${event.likeCount} likes)`}
       title={event.liked ? 'Liked' : 'Like'}
@@ -58,44 +65,165 @@ export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e
 }
 
 export function isFull(e: EventItem) {
-  return e.capacity !== null && e.bookingCount >= e.capacity && !e.booked;
+  return e.bookingState === 'full' && !e.booked;
+}
+
+const shortWhen = (iso: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-HK', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+/** Why the event cannot be booked right now ('' when it can). */
+export function bookingBlock(e: EventItem): { label: string; title: string } | null {
+  switch (e.bookingState) {
+    case 'off':
+      return { label: 'No booking', title: 'This programme does not take bookings on CourtSide HK' };
+    case 'not-open':
+      return { label: `Opens ${shortWhen(e.bookingOpens)}`, title: `Booking opens ${shortWhen(e.bookingOpens)}` };
+    case 'closed':
+      return { label: 'Closed', title: `Booking closed ${shortWhen(e.bookingCloses)}` };
+    case 'full':
+      return { label: 'Full', title: 'Fully booked' };
+    default:
+      return null;
+  }
+}
+
+/** A short line telling users when they can book (for details and previews). */
+export function bookingLine(e: EventItem): string {
+  if (e.bookingState === 'off') return 'Not taking bookings on CourtSide HK';
+  const left = e.capacity === null ? null : Math.max(0, e.capacity - e.bookingCount);
+  const places = left === null ? 'no place limit' : `${left} of ${e.capacity} place${e.capacity === 1 ? '' : 's'} left`;
+  if (e.bookingState === 'not-open') return `Booking opens ${shortWhen(e.bookingOpens)}${e.bookingCloses ? `, closes ${shortWhen(e.bookingCloses)}` : ''}`;
+  if (e.bookingState === 'closed') return `Booking closed ${shortWhen(e.bookingCloses)}`;
+  if (e.bookingState === 'full') return 'Fully booked';
+  return `Open for booking${e.bookingCloses ? ` until ${shortWhen(e.bookingCloses)}` : ''}, ${places}`;
+}
+
+const PHONE_RE = /^\+?[0-9][0-9 -]{6,18}[0-9]$/;
+
+/** The booking form: full name, phone and number of people (1-3, never more than the places left). */
+export function BookingDialog({ event, onClose, onBooked }: { event: EventItem; onClose: () => void; onBooked: (e: EventItem) => void }) {
+  const toast = useToast();
+  const left = event.capacity === null ? 3 : Math.max(0, event.capacity - event.bookingCount);
+  const maxPeople = Math.max(1, Math.min(3, left));
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [people, setPeople] = useState(1);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (fullName.trim().length < 2) return setError('Enter your full name.');
+    if (!PHONE_RE.test(phone.trim())) return setError('Enter a phone number (digits, spaces, "-" or a leading "+").');
+    setError('');
+    setBusy(true);
+    try {
+      const r = await api.book(event.id, { fullName: fullName.trim(), phone: phone.trim(), people });
+      toast(`Booked for ${people} ${people === 1 ? 'person' : 'people'}. It is listed under My bookings.`);
+      onBooked(r.event);
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Book a place"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" form="booking-form" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Booking…' : 'Confirm booking'}
+          </button>
+        </>
+      }
+    >
+      <form id="booking-form" className="form-stack" onSubmit={submit} noValidate>
+        <div className="booking-what">
+          <strong>{event.title}</strong>
+          <span className="muted small">
+            {[eventDates(event), eventTimes(event), event.venueName].filter(Boolean).join(' · ')}
+          </span>
+          <span className="muted small">{bookingLine(event)}</span>
+        </div>
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        )}
+        <label className="form-field">
+          <span>Full name *</span>
+          <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={100} />
+        </label>
+        <label className="form-field">
+          <span>Phone *</span>
+          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={30} placeholder="e.g. 9123 4567" />
+        </label>
+        <label className="form-field">
+          <span>People</span>
+          <select value={people} onChange={(e) => setPeople(Number(e.target.value))}>
+            {[1, 2, 3].map((n) => (
+              <option key={n} value={n} disabled={n > maxPeople}>
+                {n} {n === 1 ? 'person' : 'people'}
+                {n > maxPeople ? ' (not enough places)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted small">Your name and phone are only shown to the admin, with the attendee list.</p>
+      </form>
+    </Modal>
+  );
 }
 
 export function BookButton({ event, onChange, block = false }: { event: EventItem; onChange: (e: EventItem) => void; block?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const full = isFull(event);
-  const toggle = async () => {
+  const [open, setOpen] = useState(false);
+  const blocked = event.booked ? null : bookingBlock(event);
+
+  const click = async () => {
+    if (!event.booked) {
+      setOpen(true);
+      return;
+    }
     setBusy(true);
     try {
-      if (event.booked) {
-        const r = await api.cancelBooking(event.id);
-        onChange({ ...event, booked: false, bookingCount: r.bookingCount });
-        toast('Booking cancelled');
-      } else {
-        const r = await api.book(event.id);
-        onChange({ ...event, booked: true, bookingCount: r.bookingCount });
-        toast('Booked. It is listed under My bookings.');
-      }
+      const r = await api.cancelBooking(event.id);
+      onChange(r.event);
+      toast('Booking cancelled');
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally {
       setBusy(false);
     }
   };
-  const cls = full ? 'btn-full' : event.booked ? 'btn-booked' : 'btn-primary';
+  const cls = blocked ? 'btn-full' : event.booked ? 'btn-booked' : 'btn-primary';
+  const people = event.myBooking?.people || 1;
   return (
-    <button
-      type="button"
-      className={`btn btn-sm book-btn ${cls} ${block ? 'btn-block' : ''}`}
-      onClick={toggle}
-      disabled={busy || full}
-      aria-label={full ? 'Fully booked' : event.booked ? `Booked. Cancel booking for ${event.title}` : `Book a place: ${event.title}`}
-    >
-      {event.booked && <Icon name="check" size={15} />}
-      <span className="book-label">{full ? 'Full' : event.booked ? 'Booked' : 'Book'}</span>
-      {event.booked && <span className="book-cancel">Cancel</span>}
-    </button>
+    <>
+      <button
+        type="button"
+        className={`btn btn-sm book-btn ${cls} ${blocked && event.bookingState !== 'full' ? 'btn-blocked' : ''} ${block ? 'btn-block' : ''}`}
+        onClick={click}
+        disabled={busy || !!blocked}
+        title={blocked ? blocked.title : event.booked ? `Booked for ${people}. Click to cancel.` : undefined}
+        aria-label={blocked ? `${blocked.title}: ${event.title}` : event.booked ? `Booked for ${people}. Cancel booking for ${event.title}` : `Book a place: ${event.title}`}
+      >
+        {event.booked && <Icon name="check" size={15} />}
+        <span className="book-label">{blocked ? blocked.label : event.booked ? (people > 1 ? `Booked ×${people}` : 'Booked') : 'Book'}</span>
+        {event.booked && <span className="book-cancel">Cancel</span>}
+      </button>
+      {open && <BookingDialog event={event} onClose={() => setOpen(false)} onBooked={onChange} />}
+    </>
   );
 }
 
@@ -133,6 +261,7 @@ export function EventDetail({ event, showVenue = true }: { event: EventItem; sho
     ['Who', [eventAge(event), event.targetGroup].filter(Boolean).join(' · ') || '—'],
     ['Fee', eventFee(event) || '—'],
     ['Enrolment', event.enrolMethod || '—'],
+    ['Booking here', bookingLine(event)],
     ['Code', <span className="mono">{event.activityNo}</span>],
   ];
   if (showVenue) rows.unshift(['Venue', <a href={`/locations/${event.venueId}`}>{event.venueName}</a>]);

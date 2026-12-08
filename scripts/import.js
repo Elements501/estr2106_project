@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('../server/db');
-const { Location, Event, User, Comment, Booking, Meta } = require('../server/models');
+const { Location, Event, User, Comment, Booking, Meta, Feedback, Notice } = require('../server/models');
 const { hashPassword } = require('../server/utils/security');
 
 const DATA_FILE = path.join(__dirname, '..', 'data', 'processed.json');
@@ -37,7 +37,9 @@ async function main() {
   // Replace all location + event data (comments/bookings/favourites are linked by id, so they are cleared too)
   await Promise.all([Location.deleteMany({}), Event.deleteMany({}), Comment.deleteMany({}), Booking.deleteMany({})]);
   await User.updateMany({}, { $set: { favourites: [] } });
-  if (process.argv.includes('--reset-users')) await User.deleteMany({});
+  // feedback keeps its text and the venue's name, but no longer links to a venue id
+  await Feedback.updateMany({}, { $set: { location: null } });
+  if (process.argv.includes('--reset-users')) await Promise.all([User.deleteMany({}), Feedback.deleteMany({}), Notice.deleteMany({})]);
 
   const locs = await Location.insertMany(data.locations);
   const idByName = new Map(locs.map((l) => [l.name, l._id]));

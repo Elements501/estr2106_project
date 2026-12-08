@@ -4,7 +4,7 @@
  * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
  *
  * Locations table: each name links to its single-location view; columns are sortable by
- * name, district, distance and number of events (click a header; click again to reverse).
+ * name, district, distance, number of events and rating (click a header; click again to reverse).
  * The jersey number button selects the venue on the map (the teal selection line).
  */
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { useToast } from '../state/toast';
 import type { SortKey } from '../types';
 import { formatKm } from '../utils/format';
 import { Icon } from './Icon';
+import { RatingFigure } from './Stars';
 
 export function FavButton({ id, isFavourite, compact = false }: { id: string; isFavourite: boolean; compact?: boolean }) {
   const { setFavourite } = useData();
@@ -51,6 +52,7 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: 'district', label: 'District', className: 'col-district' },
   { key: 'distance', label: 'Distance', className: 'num col-distance' },
   { key: 'events', label: 'Events', className: 'num col-events' },
+  { key: 'rating', label: 'Rating', className: 'num col-rating' },
 ];
 
 export function VenueTable({
@@ -69,7 +71,7 @@ export function VenueTable({
 
   const sortBy = (key: SortKey) => {
     if (filters.sortKey === key) setFilters({ sortDir: filters.sortDir === 'asc' ? 'desc' : 'asc' });
-    else setFilters({ sortKey: key, sortDir: key === 'events' ? 'desc' : 'asc' });
+    else setFilters({ sortKey: key, sortDir: key === 'events' || key === 'rating' ? 'desc' : 'asc' });
   };
 
   return (
@@ -138,6 +140,9 @@ export function VenueTable({
                     <span style={{ width: `${(v.eventCount / maxEvents) * 100}%` }} />
                   </span>
                   {v.eventCount}
+                </td>
+                <td className="num col-rating">
+                  <RatingFigure rating={v.rating} count={v.ratingCount} />
                 </td>
                 <td className="col-fav">
                   <FavButton id={v.id} isFavourite={v.isFavourite} compact />

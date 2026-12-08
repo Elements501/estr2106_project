@@ -10,6 +10,8 @@
  *   User     * ── * Location     (user.favourites)
  *   User     * ── * Event        (event.likes)       [extra feature: likes]
  *   User     1 ── * Booking * ── 1 Event             [extra feature: booking]
+ *   User     1 ── * Feedback (-> Location, optional)   [extra feature: feedback to the admin]
+ *   User     1 ── * Notice                             (e.g. "your booking was cancelled")
  *   Meta     (single document "dataset" holding the last-updated time)
  */
 const { Schema, model, Types } = require('mongoose');
@@ -51,6 +53,10 @@ const eventSchema = new Schema(
     enrolMethod: { type: String, trim: true, default: '' },
     url: { type: String, trim: true, default: '' },
     likes: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    // in-app booking settings, set by the admin [extra feature: booking]
+    bookingEnabled: { type: Boolean, default: true },
+    bookingOpens: { type: Date, default: null }, // null = open now
+    bookingCloses: { type: Date, default: null }, // null = no closing time
   },
   { timestamps: true }
 );
@@ -71,6 +77,8 @@ const commentSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     username: { type: String, required: true }, // denormalised for fast display
     text: { type: String, required: true, trim: true, minlength: 1, maxlength: 1000 },
+    // 1-5 stars; null on comments written before ratings existed
+    rating: { type: Number, min: 1, max: 5, default: null },
   },
   { timestamps: true }
 );
@@ -79,10 +87,38 @@ const bookingSchema = new Schema(
   {
     event: { type: Schema.Types.ObjectId, ref: 'Event', required: true, index: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    fullName: { type: String, trim: true, default: '', maxlength: 100 },
+    phone: { type: String, trim: true, default: '', maxlength: 30 },
+    people: { type: Number, min: 1, max: 3, default: 1 }, // places this booking takes
   },
   { timestamps: true }
 );
 bookingSchema.index({ event: 1, user: 1 }, { unique: true });
+
+const FEEDBACK_TOPICS = ['Wrong programme details', 'Facility issue', 'Website problem', 'Something else'];
+
+const feedbackSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    username: { type: String, required: true },
+    topic: { type: String, enum: FEEDBACK_TOPICS, required: true },
+    message: { type: String, required: true, trim: true, minlength: 1, maxlength: 2000 },
+    location: { type: Schema.Types.ObjectId, ref: 'Location', default: null },
+    venueName: { type: String, default: '' }, // kept if the venue is deleted later
+    status: { type: String, enum: ['new', 'read', 'resolved'], default: 'new', index: true },
+    reply: { type: String, trim: true, default: '', maxlength: 2000 },
+    repliedAt: { type: Date, default: null },
+  },
+  { timestamps: true }
+);
+
+const noticeSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    text: { type: String, required: true, maxlength: 600 },
+  },
+  { timestamps: true }
+);
 
 const metaSchema = new Schema({
   key: { type: String, required: true, unique: true },
@@ -98,6 +134,8 @@ const User = model('User', userSchema);
 const Comment = model('Comment', commentSchema);
 const Booking = model('Booking', bookingSchema);
 const Meta = model('Meta', metaSchema);
+const Feedback = model('Feedback', feedbackSchema);
+const Notice = model('Notice', noticeSchema);
 
 /** Record that the stored data changed (import or admin edit). */
 async function touchMeta(action) {
@@ -108,4 +146,4 @@ async function touchMeta(action) {
   );
 }
 
-module.exports = { Location, Event, User, Comment, Booking, Meta, touchMeta, Types };
+module.exports = { Location, Event, User, Comment, Booking, Meta, Feedback, Notice, FEEDBACK_TOPICS, touchMeta, Types };

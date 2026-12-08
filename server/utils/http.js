@@ -45,6 +45,22 @@ function num(value, label, { min = -Infinity, max = Infinity, required = false }
   return n;
 }
 
+/** Validate a whole number field. */
+function int(value, label, { min = -Infinity, max = Infinity, required = false } = {}) {
+  const n = num(value, label, { min, max, required });
+  if (n !== null && !Number.isInteger(n)) throw new HttpError(400, `${label} must be a whole number.`);
+  return n;
+}
+
+/** Validate an optional date-time (ISO 8601 or anything Date.parse understands). Empty -> null. */
+function dateTime(value, label) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || value.length > 40 || Number.isNaN(Date.parse(value))) {
+    throw new HttpError(400, `${label} must be a date and time.`);
+  }
+  return new Date(value);
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -78,4 +94,4 @@ function password(value) {
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-module.exports = { HttpError, wrap, assertId, str, num, date, time, username, password, escapeRegex };
+module.exports = { HttpError, wrap, assertId, str, num, int, dateTime, date, time, username, password, escapeRegex };

@@ -26,6 +26,13 @@ export function formatDateTime(iso: string | null | undefined): string {
   return d.toLocaleString('en-HK', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+/** A timestamp as a local date, e.g. "9 Dec 2026". */
+export function formatDay(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-HK', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export function formatDate(ymd: string): string {
   if (!ymd) return '';
   const d = new Date(`${ymd}T00:00:00`);
@@ -52,10 +59,14 @@ export function eventTimes(e: EventItem): string {
   return e.startTime || '';
 }
 
+/** LCSD writes a maximum age of 199 (or similar) for "no upper limit". */
+export const NO_AGE_LIMIT = 120;
+
 export function eventAge(e: EventItem): string {
-  if (e.minAge !== null && e.maxAge !== null) return e.minAge === e.maxAge ? `Age ${e.minAge}` : `Age ${e.minAge}–${e.maxAge}`;
-  if (e.minAge !== null) return `Age ${e.minAge}+`;
-  if (e.maxAge !== null) return `Up to age ${e.maxAge}`;
+  const max = e.maxAge !== null && e.maxAge < NO_AGE_LIMIT ? e.maxAge : null;
+  if (e.minAge !== null && max !== null) return e.minAge === max ? `Age ${e.minAge}` : `Age ${e.minAge}–${max}`;
+  if (e.minAge !== null) return e.minAge > 0 ? `Age ${e.minAge}+` : 'All ages';
+  if (max !== null) return `Up to age ${max}`;
   return '';
 }
 
