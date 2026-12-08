@@ -1,0 +1,34 @@
+# Dependencies (server and client)
+node_modules/
+
+# Raw government datasets: large, re-downloadable (see data/raw/README.txt)
+data/raw/*
+!data/raw/README.txt
+
+# Local MongoDB data folder, if you run mongod --dbpath inside the project
+db/
+mongo-data/
+
+# Environment / secrets
+.env
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json

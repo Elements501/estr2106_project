@@ -14,7 +14,7 @@ async function main() {
   await db.connect();
   const [locations, users] = await Promise.all([Location.countDocuments(), User.countDocuments()]);
   if (!locations || !users) {
-    console.warn('\n[server] The database looks empty. Run "npm run setup" first (see readme.txt).\n');
+    console.warn('\n[server] The database looks empty. Run "npm run setup" first (see README.md).\n');
   }
   const app = createApp();
   app.listen(config.port, () => {

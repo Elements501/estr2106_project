@@ -1,0 +1,15 @@
+{
+  "note": "The 10 venues shown in the app. Edit this list by hand (names must match NameEN), then run \"npm run setup\".",
+  "venues": [
+    "Kwun Chung Sports Centre",
+    "Sheung Wan Sports Centre",
+    "Ap Lei Chau Sports Centre",
+    "Lockhart Road Sports Centre",
+    "Fat Kwong Street Sports Centre",
+    "Quarry Bay Sports Centre",
+    "Wo Hing Sports Centre",
+    "Pei Ho Street Sports Centre",
+    "Shun Lee Tsuen Sports Centre",
+    "Chuk Yuen Sports Centre"
+  ]
+}

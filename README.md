@@ -1,0 +1,115 @@
+# CourtSide HK
+
+**CSCI2720/ESTR2106 Building Web Applications – Course Project**
+
+CourtSide HK is an explorer for LCSD sports venues and activities, built as a Single Page Application.
+
+- **Group:** Group [GROUP_NO]
+- **Members:** [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+
+---
+
+## How to open the website
+
+**Environment:** Node.js v18.17.0, MongoDB 8.0.13, Google Chrome
+
+1. Start MongoDB on the default port (`mongodb://127.0.0.1:27017`), e.g.
+
+   ```sh
+   mongod --dbpath <some empty folder>
+   ```
+
+2. In this folder, install the two server packages (express, mongoose):
+
+   ```sh
+   npm install
+   ```
+
+3. Load the pre-processed data into MongoDB (this also creates the demo accounts):
+
+   ```sh
+   npm run import
+   ```
+
+   `data/processed.json` is already included. To rebuild it from the raw government files instead, see [Data pre-processing](#data-pre-processing-optional-already-done).
+
+4. Start the server:
+
+   ```sh
+   npm start
+   ```
+
+5. Open <http://localhost:3000> in Google Chrome.
+
+### Demo accounts
+
+| Role  | Username | Password   | Notes                                   |
+|-------|----------|------------|-----------------------------------------|
+| User  | `user1`  | `user123`  | `user2` / `user123` also works          |
+| Admin | `admin`  | `admin123` | Choose the **Admin** tab on the login page |
+
+### Notes
+
+- The client is already built into `public/app`, so you do **not** need to rebuild it.
+  The source is in `client/src` (React + TypeScript). To rebuild:
+
+  ```sh
+  cd client
+  npm install
+  npm run build
+  ```
+
+- The map uses Leaflet and OpenStreetMap tiles from the internet (free, no key), so the browser needs internet access to show map tiles.
+- You can change the port or database with the `PORT` and `MONGODB_URI` environment variables.
+
+---
+
+## Data pre-processing (optional, already done)
+
+1. Put the raw files in `data/raw/` (see `data/raw/README.txt`):
+   - LCSD Community Recreation and Sports Programmes, English JSON feed
+   - LCSD Sports Centres GeoJSON
+2. `npm run venues:list` lists the venues that match the GeoJSON and have at least 3 activities.
+3. `data/venues.config.json` holds our 10 hand-picked venues (`npm run venues:suggest` writes a draft of this file).
+4. `npm run setup` runs pre-processing (`scripts/preprocess.js`) and then the import (`scripts/import.js`).
+
+**Matching:** `EN_VENUE` (activity feed) is matched to `NameEN` (GeoJSON), ignoring case, spacing and punctuation. Latitude and longitude come from the GeoJSON. When `EN_NOTES` is empty, the description is built only from activity type, target group, age, fee and schedule. The presenter is "Leisure and Cultural Services Department" for every event.
+
+---
+
+## Features
+
+**User**
+- Sortable venue table (name / distance / number of events)
+- Map of all venues
+- Keyword, district and distance filters (the table and map update live)
+- Single-venue view (map, details, events, comments)
+- Favourites
+- Username and logout in the top-right corner
+
+**Admin**
+- CRUD events
+- CRUD users (username + password)
+- CRUD venues
+- Logout
+
+**Extras**
+1. Light/dark theme that follows the system setting
+2. Adaptive layout for phones, tablets and desktops
+3. Like button on events
+4. Event booking system (book / cancel, capacity, "My bookings")
+5. "I'm feeling lucky" random event picker and an events browser
+6. Security: scrypt-hashed passwords, httpOnly SameSite=Strict signed session cookie, login rate limiting, server-side role checks and input validation
+
+---
+
+## Academic honesty declaration
+
+We have read the article <https://www.cuhk.edu.hk/policy/academichonesty/> carefully.
+
+We declare that the assignment here submitted is original except for source material explicitly acknowledged, and that the same or closely related material has not been previously submitted for another course. We also acknowledge that we are aware of University policy and regulations on honesty in academic work, and of the disciplinary guidelines and procedures applicable to breaches of such policy and regulations, as contained in the website <http://www.cuhk.edu.hk/policy/academichonesty/>
+
+[DECLARE HERE ANY USE OF AI TOOLS, AS REQUIRED BY THE COURSE / UNIVERSITY POLICY]
+
+**Signed:** [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+**Date:** [DATE]
