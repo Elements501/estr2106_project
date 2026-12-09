@@ -210,7 +210,7 @@ export function startLoginScene(host: HTMLElement): SceneHandle | null {
     // portrait (phones): the form sits at the bottom, so frame the ball in the top half
     const portrait = camera.aspect < 1;
     camera.fov = portrait ? 46 : 30;
-    look.set(portrait ? -0.3 : -2.6, portrait ? -2.2 : 0.2, 0);
+    look.set(portrait ? -0.3 : -2.6, portrait ? -3.6 : 0.2, 0);
     camBase.set(portrait ? -0.6 : -4.6, portrait ? 3.6 : 3.1, portrait ? 11 : 12.5);
     camera.updateProjectionMatrix();
   };

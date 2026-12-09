@@ -95,8 +95,8 @@ export async function startLuckyDraw(
     num.alpha = 0.9;
     const short = z.name.replace(/ Sports Centre$/i, '');
     const name = new Text({
-      text: short.toUpperCase(),
-      style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 13, letterSpacing: 1, fill: colors.text, wordWrap: true, wordWrapWidth: zw - 24 },
+      text: short,
+      style: { fontFamily: 'Barlow', fontWeight: '600', fontSize: 13, fill: colors.text, wordWrap: true, wordWrapWidth: zw - 24 },
     });
     name.position.set(x + 12, y + zh - name.height - 10);
     name.alpha = 0.75;

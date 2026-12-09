@@ -142,7 +142,7 @@ export default function MapView() {
                           {v.name}
                         </a>
                         <span className="map-row-sub">
-                          {v.district}, {formatKm(v.distance)}
+                          {districtName(v.district)}, {formatKm(v.distance)}
                           {v.rating !== null && <RatingFigure rating={v.rating} count={v.ratingCount} />}
                         </span>
                       </span>

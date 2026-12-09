@@ -180,15 +180,15 @@ export default function AdminUsersView() {
         <div className="stack-lg">
           <AddUser onAdded={upsert} />
           <div className="table-wrap">
-            <table className="table admin-table">
+            <table className="table admin-table admin-users-table">
               <thead>
                 <tr>
-                  <th>Username</th>
-                  <th>Role</th>
-                  <th className="hide-sm">Joined</th>
-                  <th className="num hide-sm">Comments</th>
-                  <th className="num hide-sm">Bookings</th>
-                  <th className="num hide-md">Favourites</th>
+                  <th><span className="ico-label"><Icon name="user" size={14} />Username</span></th>
+                  <th><span className="ico-label"><Icon name="shield" size={14} />Role</span></th>
+                  <th className="hide-sm"><span className="ico-label"><Icon name="calendar" size={14} />Joined</span></th>
+                  <th className="num hide-sm"><span className="ico-label"><Icon name="message" size={14} />Comments</span></th>
+                  <th className="num hide-sm"><span className="ico-label"><Icon name="ticket" size={14} />Bookings</span></th>
+                  <th className="num hide-md"><span className="ico-label"><Icon name="star" size={14} />Favourites</span></th>
                   <th className="num">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -198,7 +198,7 @@ export default function AdminUsersView() {
                 {users.map((u) => (
                   <Fragment key={u.id}>
                     <tr className={editing?.id === u.id ? 'selected' : ''}>
-                      <td>
+                      <td className="cell-main" data-label="Username">
                         <span className="user-cell">
                           <span className="avatar avatar-sm" aria-hidden="true">
                             {u.username.slice(0, 1).toUpperCase()}
@@ -207,18 +207,20 @@ export default function AdminUsersView() {
                           {u.id === me?.id && <span className="muted small">(you)</span>}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Role">
                         <span className={`tag ${u.role === 'admin' ? 'tag-accent' : ''}`}>{u.role}</span>
                       </td>
-                      <td className="hide-sm">{formatDay(u.createdAt)}</td>
-                      <td className="num hide-sm">{u.commentCount}</td>
-                      <td className="num hide-sm">{u.bookingCount}</td>
-                      <td className="num hide-md">{u.favouriteCount}</td>
+                      <td className="hide-sm nowrap" data-label="Joined">{formatDay(u.createdAt)}</td>
+                      <td className="num hide-sm" data-label="Comments">{u.commentCount}</td>
+                      <td className="num hide-sm" data-label="Bookings">{u.bookingCount}</td>
+                      <td className="num hide-md" data-label="Favourites">{u.favouriteCount}</td>
                       <td className="num row-actions text-actions">
                         <button className="link-btn" onClick={() => setEditing({ id: u.id, mode: 'rename' })}>
+                          <Icon name="edit" size={14} />
                           Rename
                         </button>
                         <button className="link-btn" onClick={() => setEditing({ id: u.id, mode: 'password' })}>
+                          <Icon name="eye" size={14} />
                           Reset password
                         </button>
                         <button
@@ -227,6 +229,7 @@ export default function AdminUsersView() {
                           disabled={u.id === me?.id}
                           title={u.id === me?.id ? 'You cannot delete yourself' : undefined}
                         >
+                          <Icon name="trash" size={14} />
                           Delete
                         </button>
                       </td>

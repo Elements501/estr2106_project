@@ -16,7 +16,7 @@ import { Icon } from '../components/Icon';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { Attendee, BookingState, EventItem } from '../types';
-import { eventDates, eventTimes, formatDateTime } from '../utils/format';
+import { eventTimes, formatDate, formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 15;
 const PRESENTER = 'Leisure and Cultural Services Department';
@@ -448,14 +448,14 @@ export default function AdminEventsView() {
           <div className="admin-split">
             <div className="admin-split-main">
               <div className="table-wrap">
-                <table className="table admin-table">
+                <table className="table admin-table admin-events-table">
                   <thead>
                     <tr>
-                      <th>Programme</th>
-                      <th>Date</th>
-                      <th className="hide-sm">Time</th>
-                      <th className="hide-md">Booking</th>
-                      <th className="num hide-md">Likes</th>
+                      <th><span className="ico-label"><Icon name="layers" size={14} />Programme</span></th>
+                      <th><span className="ico-label"><Icon name="calendar" size={14} />Dates</span></th>
+                      <th className="hide-sm"><span className="ico-label"><Icon name="clock" size={14} />Time</span></th>
+                      <th className="hide-md"><span className="ico-label"><Icon name="ticket" size={14} />Booking</span></th>
+                      <th className="num hide-md"><span className="ico-label"><Icon name="ball" size={14} />Likes</span></th>
                       <th className="num">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -464,23 +464,36 @@ export default function AdminEventsView() {
                   <tbody>
                     {slice.map((e) => (
                       <tr key={e.id} className={e.id === selectedId ? 'selected' : ''} aria-selected={e.id === selectedId}>
-                        <td>
-                          <strong>{e.title}</strong>
-                          <div className="cell-sub">
-                            {e.venueName}
-                            {e.activityNo && ` · ${e.activityNo}`}
+                        <td className="cell-main" data-label="Programme">
+                          <strong className="cell-title">{e.title}</strong>
+                          <div className="cell-meta">
+                            <span className="ico-label">
+                              <Icon name="pin" size={13} />
+                              {e.venueName.replace(/ Sports Centre$/i, '')}
+                            </span>
+                            {e.activityNo && (
+                              <span className="ico-label mono">
+                                <Icon name="tag" size={13} />
+                                {e.activityNo}
+                              </span>
+                            )}
                           </div>
                         </td>
-                        <td>{eventDates(e)}</td>
-                        <td className="hide-sm">{eventTimes(e) || '—'}</td>
-                        <td className="hide-md">
-                          <span className={`tag booking-${e.bookingState}`}>{STATE_WORD[e.bookingState]}</span>
-                          <div className="cell-sub">
-                            {e.bookingCount}
-                            {e.capacity !== null ? `/${e.capacity}` : ''} places
-                          </div>
+                        <td className="cell-dates" data-label="Dates">
+                          <span className="nowrap">{formatDate(e.startDate) || 'To be confirmed'}</span>
+                          {e.endDate && e.endDate !== e.startDate && <span className="cell-sub nowrap">to {formatDate(e.endDate)}</span>}
                         </td>
-                        <td className="num hide-md">{e.likeCount}</td>
+                        <td className="hide-sm nowrap" data-label="Time">{eventTimes(e) || '—'}</td>
+                        <td className="hide-md" data-label="Booking">
+                          <span className="booking-cell">
+                            <span className={`tag booking-${e.bookingState}`}>{STATE_WORD[e.bookingState]}</span>
+                            <span className="nowrap muted">
+                              {e.bookingCount}
+                              {e.capacity !== null ? `/${e.capacity}` : ''}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="num hide-md" data-label="Likes">{e.likeCount}</td>
                         <td className="num row-actions">
                           <button className="icon-btn" onClick={() => select(e)} aria-label={`Edit ${e.title}`} title="Edit">
                             <Icon name="edit" />

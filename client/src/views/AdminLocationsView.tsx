@@ -15,7 +15,7 @@ import { RatingFigure } from '../components/Stars';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { Impact, Venue } from '../types';
-import { plural } from '../utils/format';
+import { districtName, plural } from '../utils/format';
 
 function VenueForm({ initial, onSaved, onDeleted, onDirty }: { initial: Venue | null; onSaved: () => void; onDeleted: () => void; onDirty: (d: boolean) => void }) {
   const toast = useToast();
@@ -241,15 +241,15 @@ export default function AdminLocationsView() {
                 <EmptyState icon="building" title="No venues" />
               ) : (
                 <div className="table-wrap">
-                  <table className="table admin-table">
+                  <table className="table admin-table admin-venues-table">
                     <thead>
                       <tr>
                         <th className="col-no">No.</th>
-                        <th>Name</th>
-                        <th className="hide-md">District</th>
-                        <th className="hide-sm">Latitude, longitude</th>
-                        <th className="num">Events</th>
-                        <th className="num hide-md">Rating</th>
+                        <th><span className="ico-label"><Icon name="building" size={14} />Venue</span></th>
+                        <th className="hide-md"><span className="ico-label"><Icon name="pin" size={14} />District</span></th>
+                        <th className="hide-sm"><span className="ico-label"><Icon name="locate" size={14} />Coordinates</span></th>
+                        <th className="num"><span className="ico-label"><Icon name="layers" size={14} />Events</span></th>
+                        <th className="num hide-md"><span className="ico-label"><Icon name="star" size={14} />Rating</span></th>
                         <th className="num">
                           <span className="sr-only">Actions</span>
                         </th>
@@ -259,18 +259,18 @@ export default function AdminLocationsView() {
                       {shown.map((v) => (
                         <tr key={v.id} className={v.id === selected ? 'selected' : ''} aria-selected={v.id === selected}>
                           <td className="col-no jersey-cell">{String(jersey.get(v.id) ?? 0).padStart(2, '0')}</td>
-                          <td>
-                            <a href={`/locations/${v.id}`}>
+                          <td className="cell-main" data-label="Venue">
+                            <a href={`/locations/${v.id}`} className="cell-title">
                               <strong>{v.name}</strong>
                             </a>
-                            {v.address && <div className="cell-sub">{v.address}</div>}
+                            {v.address && <div className="cell-sub cell-address">{v.address}</div>}
                           </td>
-                          <td className="hide-md">{v.district}</td>
-                          <td className="hide-sm mono">
+                          <td className="hide-md" data-label="District">{districtName(v.district)}</td>
+                          <td className="hide-sm mono nowrap" data-label="Coordinates">
                             {v.latitude.toFixed(5)}, {v.longitude.toFixed(5)}
                           </td>
-                          <td className="num">{v.eventCount}</td>
-                          <td className="num hide-md">
+                          <td className="num" data-label="Events">{v.eventCount}</td>
+                          <td className="num hide-md" data-label="Rating">
                             <RatingFigure rating={v.rating} count={v.ratingCount} />
                           </td>
                           <td className="num row-actions">

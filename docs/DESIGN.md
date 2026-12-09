@@ -2,39 +2,39 @@
 name: CourtSide HK
 description: LCSD venues and programmes, with the friendly feel of a neighbourhood sports centre.
 colors:
-  # Light theme, "Day": calm cool grey with a faint teal hint; teal only for action
-  day-page: "#eff6f5"
+  # Light theme, "Day": warm chalk (court line paint), white cards, teal for action
+  day-page: "#f5f3ee"
   day-surface: "#ffffff"
-  day-raised: "#f7fbfb"
-  day-sunken: "#e7f1f0"
-  day-border: "#dae6e5"
-  day-border-strong: "#848f8e"
-  day-text: "#18201f"
-  day-text-2: "#48524f"
-  day-muted: "#66706d"
+  day-raised: "#fbfaf7"
+  day-sunken: "#ece9e2"
+  day-border: "#e2ded5"
+  day-border-strong: "#8a867d"
+  day-text: "#1c1d1a"
+  day-text-2: "#4a4b45"
+  day-muted: "#66665e"
   day-teal: "#0f766e"
   day-teal-strong: "#0d9488"
   day-teal-ink: "#ffffff"
-  day-number: "#3f6b66"
+  day-number: "#2f6a62"
   day-orange: "#c2410c"
   day-danger: "#b42318"
-  # Dark theme, "Night": calm charcoal with a faint teal hint; bright teal for action
-  night-page: "#0f1616"
-  night-surface: "#171f1f"
-  night-raised: "#1d2726"
-  night-sunken: "#0c1211"
-  night-border: "#27302f"
-  night-border-strong: "#5f6a69"
-  night-text: "#eef2f1"
-  night-text-2: "#c2cac8"
-  night-muted: "#939d9a"
+  # Dark theme, "Night": warm charcoal, charcoal cards, bright teal for action
+  night-page: "#161816"
+  night-surface: "#1f221f"
+  night-raised: "#262a26"
+  night-sunken: "#111311"
+  night-border: "#2e322e"
+  night-border-strong: "#646a63"
+  night-text: "#f1f0eb"
+  night-text-2: "#c9c8c0"
+  night-muted: "#9a9a91"
   night-teal: "#2dd4bf"
   night-teal-ink: "#042f2e"
-  night-number: "#8fbfb8"
+  night-number: "#8fc9bf"
   night-orange: "#fb923c"
   night-danger: "#ff8a70"
-  # Scenes only (login three.js court, lucky-draw court): a green sports court
-  scene-court-day: "#a6d9b3"
+  # The court: page headers, login scene, lucky draw (one green everywhere)
+  scene-court-day: "#8cc79a"
   scene-court-night: "#2f5d50"
   paint-basketball: "#c8432c"
   paint-volleyball: "#e0a91a"
@@ -126,61 +126,72 @@ components:
 
 ## Overview
 
-**A friendly neighbourhood sports centre, not a control room.** CourtSide HK helps people find a venue, see what's on, and book a place. It should feel like the noticeboard and front desk of a well-run community sports centre: warm, clear and easy to scan.
+**A friendly neighbourhood sports centre, not a control room.** CourtSide HK helps people find a venue, see what's on, and book a place. It should feel like walking into a well-run community sports centre: the court is the first thing you see, and the front desk around it is warm, clear and easy to scan.
 
-The ball-game identity comes from a few deliberate things, not from decorating every surface:
+The ball-game identity comes from a few deliberate things:
 
-1. **Teal means action.** Teal is the brand and action color: primary buttons, the active tab, selection, focus, on-states, the logo ball and inline icons in context. Everything else is calm grey with a faint teal hint.
-2. **Venue numbers.** Each of the 10 venues has a number (01–10, alphabetical), shown like a jersey number in a muted teal-slate. The same number appears on the table, the map pin, the detail page and the lucky draw.
-3. **The court, at the big moments only.** The login page and the lucky draw show a green sports court with painted court lines. Working pages (tables, lists, forms, map, admin) have no court lines.
-4. **The selection line.** Selecting a venue draws a teal line from its row to its pin on the map.
-
-**What changed from the first build, and why.** The first build put teal on a floor-green ground. The two hues were too close, so primary buttons didn't stand out. Its all-caps condensed labels, 2px white outlines and court lines over every page also read as "techy". This version fixes both:
-- warm neutral grounds;
-- sentence-case labels, soft corners and 1px borders;
-- court lines only where they mean something.
+1. **Every page opens on a court.** The page heading sits on a green court card with white painted lines: a boundary, a centre line, a centre circle with the teal ball on its spot, and a basketball key. It is the same green as the login and lucky-draw courts, so the whole app shares one court.
+2. **A warm chalk front desk.** Everything below the court sits on a warm off-white page (warm charcoal at night) with white or charcoal cards. Not grey, not green.
+3. **Teal means action.** Primary buttons, the active tab, selection, focus, on-states and the logo ball.
+4. **Orange means a count.** Count badges, star ratings, "few places left".
+5. **Venue numbers.** Each of the 10 venues has a number (01–10, alphabetical), shown like a jersey number in deep teal-slate. The same number appears on the table, the map pin, the detail page and the lucky draw.
+6. **The selection line.** Selecting a venue draws a teal line from its row to its pin on the map.
 
 **Two themes, both first-class.** The light / dark / auto switch is a graded feature.
-- **Day** (light): a calm light-grey page, white surfaces, ink text, teal actions.
-- **Night** (dark): calm charcoal, bright teal actions.
+- **Day** (light): a light court green header, warm chalk page, white cards, ink text, teal actions.
+- **Night** (dark): a deep court green header, warm charcoal page, charcoal cards, bright teal actions.
 
-**History.** The first build used a floor-green ground, so teal had nothing to stand out against. The second was warm beige, and teal got lost. The third made teal own the bar and the band, and everything looked green. This version uses neutrals with a faint teal hint (OKLCH chroma ≈ 0.01). That keeps them on-palette without going full grey, and teal is spent only where you act. Icons and roomier spacing carry the friendliness.
+**History.**
+1. A floor-green ground everywhere: teal had nothing to stand out against.
+2. Warm beige: teal got lost.
+3. A teal bar and band: everything looked green.
+4. Cool neutrals with a faint teal hint: it read as grey and the background looked dull.
+
+This version (5) keeps the green in one place, the court header, and makes everything else warm chalk. The app reads as a sports place at a glance, without being green all over.
 
 ## Colors
 
-Color strategy: **calm neutral, teal for action.** The neutrals carry a faint teal hint for cohesion. Saturated teal appears only where the visitor acts or is located. Orange is a small warm secondary for counts.
+Color strategy: **a green court, a warm chalk desk, teal for action, orange for counts.**
+
+### The court (page headers and scenes)
+| Role | Day | Night |
+|---|---|---|
+| Court surface (`--scene-floor`) | `#8cc79a` | `#2f5d50` |
+| Ink on the court (`--scene-ink`), 7.4:1 / 6.4:1 | `#0f2f26` | `#f1f4f2` |
+| Painted lines (`--court-line`) | solid white, 2.5px | white 45%, 2px |
+
+The teal ball on the centre spot is the only teal in the header unless there is an action. Actions on the court use a chalk-white button with teal text.
 
 ### Teal (binding brand color)
 | Role | Day | Night |
 |---|---|---|
-| Action: primary button, active tab, links on hover, focus (`--teal`) | `#0f766e`, white text 5.4:1 | `#2dd4bf`, `#042f2e` text |
-| Fills: selected pin, selected extent bar, selection line (`--teal-strong`) | `#0d9488` | `#2dd4bf` |
+| Action: primary button, active tab, focus (`--teal`) | `#0f766e`, white text 5.4:1 | `#2dd4bf`, `#042f2e` text |
+| Fills: selected pin, selected extent bar, selection line, the court ball (`--teal-strong`) | `#0d9488` | `#2dd4bf` |
 | Wash: active tab pill, selected row, on-states (`--teal-wash`) | teal 10% | teal 14% |
-| Venue numbers (`--jersey`, muted teal-slate) | `#3f6b66` | `#8fbfb8` |
+| Venue numbers (`--jersey`, deep teal-slate) | `#2f6a62` | `#8fc9bf` |
 
-- **Top bar:** the page color with a 1px border. The active tab is a teal-wash pill with teal text, the theme switch's "on" segment is teal, and the logo ball is teal.
-- **Header band:** none. The page header sits on the page, closed by a hairline.
+- **Top bar:** the chalk page color with a 1px border. The active tab is a teal-wash pill with teal text, the theme switch's "on" segment is teal, and the logo ball is teal.
 
-### Orange (secondary): counts only
-`#c2410c` (Day) / `#fb923c` (Night). Used for count badges, date-group counts, legend counts and "few places left". Never on a button.
+### Orange (secondary): counts and ratings
+`#c2410c` (Day) / `#fb923c` (Night). Used for count badges, date-group counts, the feedback badge, star ratings and "few places left". Never on a button.
 
-### Neutrals (faint teal hint, never pure grey)
+### Neutrals: warm chalk
 | Role | Day | Night | Use |
 |---|---|---|---|
-| page | `#eff6f5` | `#0f1616` | Page background, top bar. |
-| surface | `#ffffff` | `#171f1f` | Tables, lists, panels, inputs, modals. |
-| raised | `#f7fbfb` | `#1d2726` | Row hover, popovers. |
-| sunken | `#e7f1f0` | `#0c1211` | Table header band, date headers, modal footer. |
-| border | `#dae6e5` | `#27302f` | Panel outlines, dividers. |
-| border-strong | `#848f8e` | `#5f6a69` | Control outlines and unselected pin rings, at ≥3:1 for non-text contrast. |
-| text / text-2 / muted | `#18201f` / `#48524f` / `#66706d` | `#eef2f1` / `#c2cac8` / `#939d9a` | All pass 4.5:1 on page and surface. |
+| page | `#f5f3ee` | `#161816` | Page background, top bar. |
+| surface | `#ffffff` | `#1f221f` | Tables, lists, panels, inputs, modals. |
+| raised | `#fbfaf7` | `#262a26` | Row hover, popovers. |
+| sunken | `#ece9e2` | `#111311` | Table header band, date headers, modal footer. |
+| border | `#e2ded5` | `#2e322e` | Panel outlines, dividers. |
+| border-strong | `#8a867d` | `#646a63` | Control outlines and unselected pin rings, at ≥3:1 for non-text contrast. |
+| text / text-2 / muted | `#1c1d1a` / `#4a4b45` / `#66665e` | `#f1f0eb` / `#c9c8c0` / `#9a9a91` | All pass 4.5:1 on page, surface and sunken. |
 | danger | `#b42318` | `#ff8a70` | Delete, cancel booking, errors, "Full". |
 
-### Scene colors (login and lucky draw only)
-The scenes use a green sports court: `#2f5d50` (Night) or `#a6d9b3` (Day). On it are white badminton lines, basketball red `#c8432c` and volleyball yellow `#e0a91a`. Zone ink is `#f1f4f2` (Night) or `#173b31` (Day). The teal ball is clearly lighter than the Night court and darker than the Day court.
+### Scene paint (login and lucky draw)
+On the court there are white badminton lines, basketball red `#c8432c` and volleyball yellow `#e0a91a`. The teal ball is clearly lighter than the Night court and darker than the Day court.
 
 ### Activity family codes
-Each LCSD activity type maps to one of six families (`client/src/utils/activity.ts`). The chip gets a 10% tint of the family hue, a 30% hairline, and the pictogram in the hue mixed toward the text color for contrast. Color is never the only signal, because the pictogram and the label always come with it.
+Each LCSD activity type maps to one of six families (`client/src/utils/activity.ts`). The chip gets a 10% tint of the family hue, a 26% hairline, and the pictogram in the hue mixed toward the text color for contrast. Color is never the only signal, because the pictogram and the label always come with it.
 
 | Family | Pictogram | Activity types |
 |---|---|---|
@@ -192,9 +203,9 @@ Each LCSD activity type maps to one of six families (`client/src/utils/activity.
 | Community | two figures | Elderly schemes, Meeting Point, other |
 
 ### Named Rules
-- **Teal is spent on action.** If teal sits on something that is not an action, a selection, an on-state or an inline icon in context, remove it.
-- **No large green regions.** No teal bars, bands or tinted grounds; neutrals keep only a faint hint (chroma ≤ 0.012).
-- **Court paint stays in the scenes.**
+- **Green lives on the court.** The court header, the login scene and the lucky draw are green. Nothing else is: no green bars, tinted grounds or green cards.
+- **Teal is spent on action.** If teal sits on something that is not an action, a selection, an on-state, the logo ball or the court ball, remove it.
+- **Orange is spent on counts.**
 
 ## Typography
 
@@ -246,7 +257,8 @@ Every `font-size` in `public/styles.css` is one of these custom properties on `:
   2. the meta line, one icon per stat;
   3. at most two lines of description, with actions on the right;
   4. then the filter row and the work area.
-- **Working pages have a plain page background.** The court floor appears only in the login scene, the lucky draw and the empty-state drawing.
+- **The court header.** `PageHeader` is a rounded court card (`--scene-floor`, 14px radius) with an inset 2px boundary line, 40px / 44px padding, and the `CourtLines` SVG behind the content on the right: centre line, centre circle with the teal ball, and a basketball key. The SVG is `xMaxYMid slice` and right-anchored; the header is a size container and the text column is clamped to `100cqi − 660px`, so text never runs under the markings. When the header is narrower than 1000px (admin column, tablet, phone), the full markings give way to `CourtStrip`: a half centre circle on the baseline with the ball on its spot, below the text.
+- **Below the court**, the chalk page holds the filter row and the work area in white or charcoal cards. Table header rows close with a 2px line, like a baseline.
 
 ### Routes
 | Route | Composition |
@@ -257,13 +269,16 @@ Every `font-size` in `public/styles.css` is one of these custom properties on `:
 | `/locations/:id` | Venue number and name. Left: the details panel and the programme list. Right: the map and comments. |
 | `/events` | A date-grouped list. *I'm feeling lucky* starts the PixiJS draw. |
 | `/favourites`, `/bookings` | The same list components, filtered. |
-| `/admin/*` | A second tab row, CRUD tables and modal forms. |
+| `/admin/*` | A side menu (icon + label pills), the court header, CRUD tables with an edit form beside them, the overview stats and the feedback inbox. |
 
 ### Responsive
 - **≥1100px**: two columns; the selection line is active.
 - **700–1099px**: the columns stack, with the map below the table at 440px.
 - **≤960px**: the nav and the theme switch move into the menu panel.
 - **<700px**: a compact top bar. Table rows show the name over "District · distance". Touch targets are ≥44px.
+- **Phones held upright** (≤700px, portrait): the main sections move to a bottom tab bar (icon over a short label: Venues, Map, Events, Saved, Bookings; the admin sections on admin pages). The active tab is a teal-wash tile. The menu panel keeps theme, feedback and account. Content and toasts clear the bar and the home indicator (`env(safe-area-inset-bottom)`).
+- **Phones on their side** (landscape, ≤520px tall): a 56px top bar and a low court header without the description.
+- **Admin tables**: roomy rows (16px vertical padding) with an icon on every column header, title over a meta line (pin + venue, tag + code), dates as start over "to end", booking as tag + count on one line. Under 1600px the edit form moves below the table, so the table keeps the full width. On phones each row becomes a stacked card: title and edit button on top, then labelled lines (Dates, Time, Booking, Likes).
 
 ## Elevation & Depth
 - **Level 0, page.**
@@ -298,7 +313,7 @@ All components wrap native elements and keep keyboard and screen reader behavior
 - **Tables.**
   - A rounded surface with a 1px border.
   - The header band is `sunken`, with sentence-case 600 text-2 labels.
-  - Rows are 48px. The first column is the venue number in orange.
+  - Rows are 56px. The first column is the venue number in teal-slate. The header row closes with a 2px border-strong line.
   - The event-count extent bar is neutral, and teal on the selected row. Selected rows get teal-wash.
 - **Event list.**
   - A `sunken` date header (date and count).
@@ -321,18 +336,19 @@ All components wrap native elements and keep keyboard and screen reader behavior
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep neutrals calm (faint teal hint) and spend teal on actions and selection.
+- **Do** open every page on the court header, and keep everything below it warm chalk.
+- **Do** spend teal on actions and selection, and orange on counts and ratings.
 - **Do** write UI text in sentence case.
 - **Do** show real counts, fees, places and distances in tabular numerals.
 - **Do** pair every activity hue with its pictogram and label.
 - **Do** give every WebGL moment a static fallback.
 
 ### Don't:
-- **Don't** fill bars, bands or grounds with teal or green.
+- **Don't** use green or teal outside the court: no green bars, tinted grounds or cards.
 - **Don't** use uppercase or tracked-out labels.
-- **Don't** draw court lines behind working pages.
+- **Don't** draw court lines behind tables, lists or forms; the lines live in the court header and the scenes.
 - **Don't** use 2px outlines on panels.
-- **Don't** use side-tab accents, gradient text, glass, or icon-in-a-tinted-square tiles.
+- **Don't** use colored side stripes (a `border-left` or inset bar over 1px) on rows, cards or menu items, gradient text, glass, or icon-in-a-tinted-square tiles.
 - **Don't** use emoji or Unicode characters as icons. Icons are SVGs from `components/Icon.tsx` and `components/Pictogram.tsx`.
 - **Don't** invent data: no venue photos, ratings or popularity claims.
 
@@ -369,4 +385,5 @@ All components wrap native elements and keep keyboard and screen reader behavior
 | Page header, empty, loader, modal | `components/Common.tsx` |
 | Signature | `components/SelectionLine.tsx`, `views/LocationsView.tsx`, `components/LeafletMap.tsx` |
 | Event list | `components/EventCard.tsx` |
-| Effects | `fx/loginScene.ts`, `fx/luckyDraw.ts` (`fx/headerFloor.ts` is kept but switched off: on plain grounds it read as smudges) |
+| Court header | `components/Common.tsx` (`PageHeader`, `CourtLines`) |
+| Effects | `fx/loginScene.ts`, `fx/luckyDraw.ts` (`fx/headerFloor.ts` is kept but switched off: the painted court header replaces it) |

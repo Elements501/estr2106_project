@@ -83,6 +83,36 @@ export interface MetaItem {
   text: ReactNode;
 }
 
+/**
+ * Painted court markings behind the page header: centre line, centre circle with the
+ * ball on its spot, and a basketball key with its three-point arc. Right-anchored
+ * (xMaxYMid slice), so the left side stays clear for the heading at every width.
+ */
+function CourtLines() {
+  return (
+    <svg className="court-lines" viewBox="0 0 1000 220" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke">
+        <path d="M620 0V220" vectorEffect="non-scaling-stroke" />
+        <circle cx="620" cy="110" r="58" vectorEffect="non-scaling-stroke" />
+        <path d="M1000 50H850V170H1000" vectorEffect="non-scaling-stroke" />
+        <path d="M850 50A60 60 0 0 0 850 170" vectorEffect="non-scaling-stroke" />
+        <path d="M858 0A190 190 0 0 0 858 220" vectorEffect="non-scaling-stroke" />
+      </g>
+      <circle className="court-ball" cx="620" cy="110" r="11" />
+    </svg>
+  );
+}
+
+/** Narrow headers: a half centre circle along the baseline with the ball on its spot, below the text. */
+function CourtStrip() {
+  return (
+    <svg className="court-strip" viewBox="0 0 400 56" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      <path d="M154 56A46 46 0 0 1 246 56" fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <circle className="court-ball" cx="200" cy="40" r="9" />
+    </svg>
+  );
+}
+
 export function PageHeader({
   title,
   icon,
@@ -99,8 +129,10 @@ export function PageHeader({
   const { path } = useRouter();
   const lit = !path.startsWith('/admin');
   return (
-    <header className={`page-header ${lit ? 'lit' : ''}`}>
+    <header className={`page-header court-header ${lit ? 'lit' : ''}`}>
       {lit && SHOW_HEADER_LIGHT && <HeaderLight />}
+      <CourtLines />
+      <CourtStrip />
       <div className="page-title">
         <h1>
           {icon && <Icon name={icon} size={34} className="page-icon" />}

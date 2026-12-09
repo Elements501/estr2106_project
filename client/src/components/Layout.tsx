@@ -23,8 +23,8 @@ const USER_LINKS = [
   { to: '/locations', label: 'Venues', icon: 'building' as const },
   { to: '/map', label: 'Map', icon: 'map' as const },
   { to: '/events', label: 'Events', icon: 'calendar' as const },
-  { to: '/favourites', label: 'Favourites', icon: 'star' as const },
-  { to: '/bookings', label: 'My bookings', icon: 'ticket' as const },
+  { to: '/favourites', label: 'Favourites', short: 'Saved', icon: 'star' as const },
+  { to: '/bookings', label: 'My bookings', short: 'Bookings', icon: 'ticket' as const },
 ];
 
 const ADMIN_LINKS = [
@@ -212,6 +212,20 @@ export function Layout({ children }: { children: ReactNode }) {
           {children}
         </main>
       )}
+      {/* phones held upright: the main sections move to a thumb-reach tab bar */}
+      <nav className="tabbar" aria-label="Sections">
+        {(onAdmin ? ADMIN_LINKS : USER_LINKS).map((l) => (
+          <NavLink key={l.to} to={l.to} exact={'exact' in l ? l.exact : undefined} className="tabbar-link">
+            <Icon name={l.icon} size={22} />
+            <span>{'short' in l && l.short ? l.short : l.label}</span>
+            {'badge' in l && l.badge && newFeedback > 0 && (
+              <span className="tabbar-badge" aria-label={`${newFeedback} new`}>
+                {newFeedback}
+              </span>
+            )}
+          </NavLink>
+        ))}
+      </nav>
       <footer className="footer">
         <LastUpdated />
         <span>
