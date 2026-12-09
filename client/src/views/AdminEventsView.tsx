@@ -209,6 +209,7 @@ export default function AdminEventsView() {
     <div className="page">
       <PageHeader
        
+        icon="calendar"
         title="Manage events"
         actions={
           <>
@@ -235,7 +236,7 @@ export default function AdminEventsView() {
               <input type="search" placeholder="Search title, type, venue or activity no…" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <label className="field">
-              <span className="field-label">Venue</span>
+              <span className="field-label ico-label"><Icon name="building" size={14} />Venue</span>
               <select value={venue} onChange={(e) => setVenue(e.target.value)}>
                 <option value="">All venues</option>
                 {venues.map((v) => (
@@ -256,11 +257,11 @@ export default function AdminEventsView() {
             <table className="table admin-table">
               <thead>
                 <tr>
-                  <th>Title</th>
-                  <th className="hide-sm">Venue</th>
-                  <th>Date</th>
-                  <th className="hide-sm">Time</th>
-                  <th className="num hide-sm">Likes</th>
+                  <th><span className="ico-label"><Icon name="calendar" size={14} />Title</span></th>
+                  <th className="hide-sm"><span className="ico-label"><Icon name="building" size={14} />Venue</span></th>
+                  <th><span className="ico-label"><Icon name="calendar" size={14} />Date</span></th>
+                  <th className="hide-sm"><span className="ico-label"><Icon name="clock" size={14} />Time</span></th>
+                  <th className="num hide-sm"><span className="ico-label"><Icon name="heart" size={14} />Likes</span></th>
                   <th className="num">
                     <span className="sr-only">Actions</span>
                   </th>

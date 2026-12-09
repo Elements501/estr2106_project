@@ -6,6 +6,7 @@
  * Filters by keyword, area (district) and distance ("within x km").
  * They write to shared state, so the table and the map update instantly, no reload.
  */
+import { districtName } from '../utils/format';
 import { useState } from 'react';
 import { CUHK, useData } from '../state/data';
 import { useToast } from '../state/toast';
@@ -53,19 +54,19 @@ export function FilterBar() {
       </label>
 
       <label className="field">
-        <span className="field-label">Area</span>
+        <span className="field-label ico-label"><Icon name="pin" size={14} />Area</span>
         <select value={filters.district} onChange={(e) => setFilters({ district: e.target.value })}>
           <option value="">All districts</option>
           {districts.map((d) => (
             <option key={d} value={d}>
-              {d}
+              {districtName(d)}
             </option>
           ))}
         </select>
       </label>
 
       <label className="field">
-        <span className="field-label">Within</span>
+        <span className="field-label ico-label"><Icon name="ruler" size={14} />Within</span>
         <select
           value={filters.maxKm === null ? '' : String(filters.maxKm)}
           onChange={(e) => setFilters({ maxKm: e.target.value ? Number(e.target.value) : null })}
@@ -80,7 +81,7 @@ export function FilterBar() {
       </label>
 
       <div className="field ref-field">
-        <span className="field-label">From</span>
+        <span className="field-label ico-label"><Icon name="locate" size={14} />From</span>
         <div className="ref-buttons" role="group" aria-label="Measure distances from">
           <button type="button" className={`chip ${ref.label === CUHK.label ? 'chip-on' : ''}`} onClick={() => setRef(CUHK)}>
             CUHK

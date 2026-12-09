@@ -97,6 +97,7 @@ export function Comments({ locationId }: { locationId: string }) {
               {text.length}/{MAX} · Ctrl+Enter to post
             </span>
             <button className="btn btn-primary btn-sm" disabled={busy || !text.trim()}>
+              <Icon name="message" size={15} />
               {busy ? 'Posting…' : 'Post comment'}
             </button>
           </div>

@@ -11,8 +11,8 @@ import { useState } from 'react';
 import { useData, type VenueWithDistance } from '../state/data';
 import { useToast } from '../state/toast';
 import type { SortKey } from '../types';
-import { formatKm } from '../utils/format';
-import { Icon } from './Icon';
+import { districtName, formatKm } from '../utils/format';
+import { Icon, type IconName } from './Icon';
 
 export function FavButton({ id, isFavourite, compact = false }: { id: string; isFavourite: boolean; compact?: boolean }) {
   const { setFavourite } = useData();
@@ -46,11 +46,11 @@ export function FavButton({ id, isFavourite, compact = false }: { id: string; is
   );
 }
 
-const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
-  { key: 'name', label: 'Venue' },
-  { key: 'district', label: 'District', className: 'col-district' },
-  { key: 'distance', label: 'Distance', className: 'num col-distance' },
-  { key: 'events', label: 'Events', className: 'num col-events' },
+const COLUMNS: { key: SortKey; label: string; icon: IconName; className?: string }[] = [
+  { key: 'name', label: 'Venue', icon: 'building' },
+  { key: 'district', label: 'District', icon: 'pin', className: 'col-district' },
+  { key: 'distance', label: 'Distance', icon: 'ruler', className: 'num col-distance' },
+  { key: 'events', label: 'Events', icon: 'calendar', className: 'num col-events' },
 ];
 
 export function VenueTable({
@@ -85,6 +85,7 @@ export function VenueTable({
               return (
                 <th key={c.key} className={c.className} aria-sort={on ? (filters.sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                   <button type="button" className={`sort-btn ${on ? 'on' : ''}`} onClick={() => sortBy(c.key)}>
+                    <Icon name={c.icon} size={15} className="th-icon" />
                     {c.label}
                     <Icon name={on ? (filters.sortDir === 'asc' ? 'up' : 'down') : 'sort'} size={14} />
                   </button>
@@ -126,10 +127,10 @@ export function VenueTable({
                     {v.name}
                   </a>
                   <div className="cell-sub only-mobile">
-                    {v.district} · {formatKm(v.distance)}
+                    {districtName(v.district)} · {formatKm(v.distance)}
                   </div>
                 </td>
-                <td className="col-district">{v.district}</td>
+                <td className="col-district">{districtName(v.district)}</td>
                 <td className="num col-distance" title={`from ${ref.label}`}>
                   {formatKm(v.distance)}
                 </td>

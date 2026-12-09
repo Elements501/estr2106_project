@@ -13,7 +13,7 @@ import { api } from '../api';
 import { useToast } from '../state/toast';
 import type { EventItem } from '../types';
 import { eventAge, eventDates, eventFee, eventTimes } from '../utils/format';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { ActivityChip } from './Pictogram';
 
 export function LikeButton({ event, onChange }: { event: EventItem; onChange: (e: EventItem) => void }) {
@@ -61,7 +61,7 @@ export function isFull(e: EventItem) {
   return e.capacity !== null && e.bookingCount >= e.capacity && !e.booked;
 }
 
-export function BookButton({ event, onChange, block = false }: { event: EventItem; onChange: (e: EventItem) => void; block?: boolean }) {
+export function BookButton({ event, onChange, block = false, primary = false }: { event: EventItem; onChange: (e: EventItem) => void; block?: boolean; primary?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const full = isFull(event);
@@ -83,7 +83,7 @@ export function BookButton({ event, onChange, block = false }: { event: EventIte
       setBusy(false);
     }
   };
-  const cls = full ? 'btn-full' : event.booked ? 'btn-booked' : 'btn-primary';
+  const cls = full ? 'btn-full' : event.booked ? 'btn-booked' : block || primary ? 'btn-primary' : 'btn-book-row';
   return (
     <button
       type="button"
@@ -92,7 +92,7 @@ export function BookButton({ event, onChange, block = false }: { event: EventIte
       disabled={busy || full}
       aria-label={full ? 'Fully booked' : event.booked ? `Booked. Cancel booking for ${event.title}` : `Book a place: ${event.title}`}
     >
-      {event.booked && <Icon name="check" size={15} />}
+      {event.booked ? <Icon name="check" size={15} /> : !full && <Icon name="ticket" size={15} />}
       <span className="book-label">{full ? 'Full' : event.booked ? 'Booked' : 'Book'}</span>
       {event.booked && <span className="book-cancel">Cancel</span>}
     </button>
@@ -125,6 +125,16 @@ const dateHead = (ymd: string) => {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+const FACT_ICONS: Record<string, IconName> = {
+  Venue: 'building',
+  Dates: 'calendar',
+  Time: 'clock',
+  Who: 'users',
+  Fee: 'tag',
+  Enrolment: 'ticket',
+  Code: 'info',
+};
+
 /** The full facts of one event (used in the expanded row and the lucky draw). */
 export function EventDetail({ event, showVenue = true }: { event: EventItem; showVenue?: boolean }) {
   const rows: [string, ReactNode][] = [
@@ -141,7 +151,10 @@ export function EventDetail({ event, showVenue = true }: { event: EventItem; sho
       <dl className="facts">
         {rows.map(([k, v]) => (
           <div key={k}>
-            <dt>{k}</dt>
+            <dt className="ico-label">
+              <Icon name={FACT_ICONS[k] || 'info'} size={14} />
+              {k}
+            </dt>
             <dd>{v}</dd>
           </div>
         ))}
@@ -192,7 +205,8 @@ export function FixtureRow({ event, onChange, showVenue = true, showDate = false
           <div className="fx-sub">
             <ActivityChip type={event.activityType} />
             {showVenue && (
-              <a className="fx-venue" href={`/locations/${event.venueId}`}>
+              <a className="fx-venue ico-label" href={`/locations/${event.venueId}`}>
+                <Icon name="pin" size={14} />
                 {event.venueName}
               </a>
             )}

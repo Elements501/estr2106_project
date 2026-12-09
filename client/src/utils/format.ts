@@ -68,3 +68,10 @@ export function escapeHtml(s: string): string {
 export function plural(n: number, word: string, pluralWord = `${word}s`) {
   return `${n} ${n === 1 ? word : pluralWord}`;
 }
+
+/** LCSD district names arrive in capitals ("CENTRAL AND WESTERN"); show them as "Central and Western". */
+export function districtName(d: string) {
+  return d
+    .toLowerCase()
+    .replace(/\b([a-z])([a-z]*)/g, (w, a: string, rest: string) => (w === 'and' || w === 'of' ? w : a.toUpperCase() + rest));
+}

@@ -94,7 +94,10 @@ export default function LoginView() {
         </button>
 
         <details className="demo-hint">
-          <summary>Demo accounts</summary>
+          <summary>
+            <Icon name="chevronRight" size={14} />
+            Demo accounts
+          </summary>
           <p>
             User: <code>user1</code> / <code>user123</code> (also <code>user2</code>)
             <br />
@@ -133,7 +136,7 @@ function LoginScene() {
     <div className={`login-scene ${fallback ? 'fallback' : ''}`} ref={host} aria-hidden="true">
       {fallback && (
         <>
-          <FloorBackground />
+          <FloorBackground scene />
           <span className="still-ball" />
         </>
       )}

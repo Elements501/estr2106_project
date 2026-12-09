@@ -48,7 +48,7 @@ export function ActivityChip({ type }: { type: string }) {
   if (!type) return null;
   const fam = familyOf(type);
   return (
-    <span className="code-chip" title={`${FAMILIES[fam].label}: ${type}`}>
+    <span className="code-chip" title={`${FAMILIES[fam].label}: ${type}`} style={{ '--fam': FAMILIES[fam].color } as React.CSSProperties}>
       <Pictogram family={fam} size={14} />
       <span>{type}</span>
     </span>

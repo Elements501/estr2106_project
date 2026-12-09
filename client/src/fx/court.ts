@@ -124,7 +124,7 @@ export function themeFloorColors(): FloorColors {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   return {
-    floor: v('--floor', '#22403a'),
+    floor: v('--scene-floor', '#2f5d50'),
     basketball: v('--paint-basketball', '#d0452f'),
     volleyball: v('--paint-volleyball', '#e8b923'),
     badminton: v('--paint-badminton', '#f1f4f2'),

@@ -130,6 +130,7 @@ export default function AdminUsersView() {
     <div className="page">
       <PageHeader
        
+        icon="users"
         title="Manage users"
         actions={
           <button className="btn btn-primary" onClick={() => setEditing('new')}>
@@ -148,10 +149,10 @@ export default function AdminUsersView() {
           <table className="table admin-table">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Role</th>
-                <th className="hide-sm">Created</th>
-                <th className="num hide-sm">Favourites</th>
+                <th><span className="ico-label"><Icon name="user" size={14} />Username</span></th>
+                <th><span className="ico-label"><Icon name="shield" size={14} />Role</span></th>
+                <th className="hide-sm"><span className="ico-label"><Icon name="clock" size={14} />Created</span></th>
+                <th className="num hide-sm"><span className="ico-label"><Icon name="star" size={14} />Favourites</span></th>
                 <th className="num">
                   <span className="sr-only">Actions</span>
                 </th>

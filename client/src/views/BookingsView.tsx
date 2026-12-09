@@ -5,6 +5,7 @@
  *
  * Extra feature: event booking system - the user's bookings, with cancel.
  */
+import { Icon } from '../components/Icon';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { EmptyState, PageHeader, Spinner } from '../components/Common';
@@ -37,7 +38,7 @@ export default function BookingsView() {
 
   return (
     <div className="page">
-      <PageHeader title="My bookings" meta={list ? plural(list.length, 'booking') : undefined}>
+      <PageHeader title="My bookings" icon="ticket" meta={list ? [{ icon: 'ticket', text: plural(list.length, 'booking') }] : undefined}>
         Places you booked in this app. Bookings are kept in the app's database, not sent to LCSD.
       </PageHeader>
       {error ? (
@@ -67,7 +68,8 @@ export default function BookingsView() {
                   <span className="fx-title static">{b.event.title}</span>
                   <div className="fx-sub">
                     <ActivityChip type={b.event.activityType} />
-                    <a className="fx-venue" href={`/locations/${b.event.venueId}`}>
+                    <a className="fx-venue ico-label" href={`/locations/${b.event.venueId}`}>
+                      <Icon name="pin" size={14} />
                       {b.event.venueName}
                     </a>
                     {b.event.days && <span className="fx-run">{b.event.days}</span>}

@@ -11,7 +11,7 @@ import { LastUpdated, PageHeader, Spinner } from '../components/Common';
 import { FilterBar } from '../components/FilterBar';
 import { LeafletMap, type MapMarker } from '../components/LeafletMap';
 import { useData } from '../state/data';
-import { formatKm, plural } from '../utils/format';
+import { districtName, formatKm, plural } from '../utils/format';
 
 export default function MapView() {
   const { filtered, loading, venues, ref, filters, jersey } = useData();
@@ -23,7 +23,7 @@ export default function MapView() {
         lat: v.latitude,
         lng: v.longitude,
         title: v.name,
-        subtitle: `${v.district} · ${plural(v.eventCount, 'event')} · ${formatKm(v.distance)} from ${ref.label}`,
+        subtitle: `${districtName(v.district)} · ${plural(v.eventCount, 'event')} · ${formatKm(v.distance)} from ${ref.label}`,
         count: v.eventCount,
         num: jersey.get(v.id),
         href: `/locations/${v.id}`,
@@ -33,7 +33,7 @@ export default function MapView() {
 
   return (
     <div className="page">
-      <PageHeader title="Map" meta={venues.length ? `${filtered.length} of ${venues.length} venues shown` : undefined} actions={<LastUpdated />}>
+      <PageHeader title="Map" icon="map" meta={venues.length ? [{ icon: 'pin', text: `${filtered.length} of ${venues.length} venues shown` }] : undefined} actions={<LastUpdated />}>
         Each ball is a venue, numbered as in the venue table. Click one, then Open venue.
       </PageHeader>
       {loading && !venues.length ? (

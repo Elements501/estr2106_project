@@ -46,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#22403a' : '#e7eeea');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0f3b37' : '#0f766e');
   }, [resolved]);
 
   const value = useMemo<ThemeState>(() => {

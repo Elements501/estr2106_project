@@ -16,23 +16,23 @@ import { LastUpdated } from './Common';
 import { FloorBackground } from './FloorBackground';
 
 const USER_LINKS = [
-  { to: '/locations', label: 'Venues' },
-  { to: '/map', label: 'Map' },
-  { to: '/events', label: 'Events' },
-  { to: '/favourites', label: 'Favourites' },
-  { to: '/bookings', label: 'My bookings' },
+  { to: '/locations', label: 'Venues', icon: 'building' as const },
+  { to: '/map', label: 'Map', icon: 'map' as const },
+  { to: '/events', label: 'Events', icon: 'calendar' as const },
+  { to: '/favourites', label: 'Favourites', icon: 'star' as const },
+  { to: '/bookings', label: 'My bookings', icon: 'ticket' as const },
 ];
 
 const ADMIN_LINKS = [
-  { to: '/admin/events', label: 'Manage events' },
-  { to: '/admin/users', label: 'Manage users' },
-  { to: '/admin/locations', label: 'Manage venues' },
+  { to: '/admin/events', label: 'Manage events', icon: 'calendar' as const },
+  { to: '/admin/users', label: 'Manage users', icon: 'users' as const },
+  { to: '/admin/locations', label: 'Manage venues', icon: 'building' as const },
 ];
 
-const MODES: { mode: ThemeMode; label: string }[] = [
-  { mode: 'system', label: 'Auto' },
-  { mode: 'dark', label: 'Dark' },
-  { mode: 'light', label: 'Light' },
+const MODES: { mode: ThemeMode; label: string; icon: 'monitor' | 'moon' | 'sun' }[] = [
+  { mode: 'system', label: 'Auto', icon: 'monitor' },
+  { mode: 'dark', label: 'Dark', icon: 'moon' },
+  { mode: 'light', label: 'Light', icon: 'sun' },
 ];
 
 /** Theme switch (extra feature): Auto follows the system, Dark / Light override it. */
@@ -42,6 +42,7 @@ export function ThemeToggle() {
     <div className="theme-switch" role="radiogroup" aria-label="Colour theme">
       {MODES.map((m) => (
         <button key={m.mode} type="button" role="radio" aria-checked={mode === m.mode} className={mode === m.mode ? 'on' : ''} onClick={() => setMode(m.mode)}>
+          <Icon name={m.icon} size={13} />
           {m.label}
         </button>
       ))}
@@ -93,6 +94,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <nav className={`nav ${open ? 'open' : ''}`} aria-label="Main">
             {USER_LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} className="tab">
+                <Icon name={l.icon} size={17} />
                 {l.label}
               </NavLink>
             ))}
@@ -101,6 +103,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <span className="nav-group-label">Admin</span>
                 {ADMIN_LINKS.map((l) => (
                   <NavLink key={l.to} to={l.to} className="tab">
+                    <Icon name={l.icon} size={17} />
                     {l.label}
                   </NavLink>
                 ))}
@@ -138,6 +141,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </span>
               {ADMIN_LINKS.map((l) => (
                 <NavLink key={l.to} to={l.to} className="tab">
+                  <Icon name={l.icon} size={16} />
                   {l.label}
                 </NavLink>
               ))}
