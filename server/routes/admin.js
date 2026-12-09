@@ -369,7 +369,7 @@ router.get(
       Booking.countDocuments({ createdAt: { $gte: weekAgo } }),
       Comment.countDocuments({ createdAt: { $gte: weekAgo } }),
       User.countDocuments({ role: 'user' }),
-      Event.find().select('quota placesLeft bookingEnabled bookingOpens bookingCloses').lean(),
+      Event.find().select('quota placesLeft bookingEnabled bookingOpens bookingCloses startDate endDate').lean(),
       Booking.aggregate([
         { $match: { createdAt: { $gte: weekAgo } } },
         { $lookup: { from: 'events', localField: 'event', foreignField: '_id', as: 'ev' } },

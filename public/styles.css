@@ -1116,7 +1116,7 @@ textarea { height: auto; }
   .admin-main .court-header .page-title { max-width: 72ch; }
 }
 @media (max-width: 700px) { .page-header.court-header, .admin-main .page-header.court-header { padding-bottom: 76px; } }
-}
+
 @media (max-width: 700px) {
   .court-strip { left: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); }
 }

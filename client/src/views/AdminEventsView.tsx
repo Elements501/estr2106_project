@@ -16,7 +16,7 @@ import { Icon } from '../components/Icon';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { Attendee, BookingState, EventItem } from '../types';
-import { eventTimes, formatDate, formatDateTime } from '../utils/format';
+import { eventTimes, formatDate, formatDateTime, hasEnded } from '../utils/format';
 
 const PAGE_SIZE = 15;
 const PRESENTER = 'Leisure and Cultural Services Department';
@@ -86,12 +86,14 @@ function previewEvent(form: FormState, current: EventItem | null): EventItem {
   const opens = fromLocalInput(f.bookingOpens) || null;
   const closes = fromLocalInput(f.bookingCloses) || null;
   const now = Date.now();
+  const dates = { startDate: f.startDate, endDate: f.endDate };
   let state: BookingState = 'open';
   if (!form.bookingEnabled) state = 'off';
+  else if (hasEnded(dates)) state = 'closed';
   else if (opens && new Date(opens).getTime() > now) state = 'not-open';
   else if (closes && new Date(closes).getTime() <= now) state = 'closed';
   else if (capacity !== null && taken >= capacity) state = 'full';
-  return { ...(current || ({} as EventItem)), capacity, bookingCount: taken, bookingOpens: opens, bookingCloses: closes, bookingState: state };
+  return { ...(current || ({} as EventItem)), ...dates, capacity, bookingCount: taken, bookingOpens: opens, bookingCloses: closes, bookingState: state };
 }
 
 const STATE_WORD: Record<BookingState, string> = { open: 'Open', off: 'Off', 'not-open': 'Not open yet', closed: 'Closed', full: 'Full' };

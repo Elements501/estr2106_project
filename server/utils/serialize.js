@@ -71,16 +71,26 @@ function capacityOf(ev) {
   return null;
 }
 
+/** A date as YYYY-MM-DD in Hong Kong time (the programme dates in the data are HK dates). */
+const hkYmd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(d);
+
+/** True when the programme's last day (end date, else start date) is before today in Hong Kong. */
+function hasEnded(ev, now = new Date()) {
+  const last = ev.endDate || ev.startDate;
+  return !!last && last < hkYmd(now);
+}
+
 /**
  * Whether the event takes in-app bookings right now:
  *   'off'       the admin turned bookings off
+ *   'closed'    the programme has ended, or the booking closing time has passed
  *   'not-open'  booking opens later
- *   'closed'    booking closing time has passed
  *   'full'      no places left
  *   'open'      bookable
  */
 function bookingState(ev, placesTaken, now = new Date()) {
   if (ev.bookingEnabled === false) return 'off';
+  if (hasEnded(ev, now)) return 'closed';
   if (ev.bookingOpens && new Date(ev.bookingOpens) > now) return 'not-open';
   if (ev.bookingCloses && new Date(ev.bookingCloses) <= now) return 'closed';
   const cap = capacityOf(ev);

@@ -49,6 +49,15 @@ export function timeAgo(iso: string): string {
   return formatDateTime(iso);
 }
 
+/** Today as YYYY-MM-DD in Hong Kong time (the programme dates are HK dates). */
+export const hkToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(new Date());
+
+/** True when the programme's last day (end date, else start date) is before today. Same rule as the server. */
+export function hasEnded(e: Pick<EventItem, 'startDate' | 'endDate'>): boolean {
+  const last = e.endDate || e.startDate;
+  return !!last && last < hkToday();
+}
+
 export function eventDates(e: EventItem): string {
   if (e.startDate && e.endDate && e.endDate !== e.startDate) return `${formatDate(e.startDate)} – ${formatDate(e.endDate)}`;
   return formatDate(e.startDate) || 'Date to be confirmed';

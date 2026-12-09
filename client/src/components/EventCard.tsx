@@ -13,7 +13,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../api';
 import { useToast } from '../state/toast';
 import type { EventItem } from '../types';
-import { eventAge, eventDates, eventFee, eventTimes } from '../utils/format';
+import { eventAge, eventDates, eventFee, eventTimes, hasEnded } from '../utils/format';
 import { Modal } from './Common';
 import { Icon, type IconName } from './Icon';
 import { ActivityChip } from './Pictogram';
@@ -82,6 +82,7 @@ export function bookingBlock(e: EventItem): { label: string; title: string } | n
     case 'not-open':
       return { label: `Opens ${shortWhen(e.bookingOpens)}`, title: `Booking opens ${shortWhen(e.bookingOpens)}` };
     case 'closed':
+      if (hasEnded(e)) return { label: 'Ended', title: 'This programme has ended' };
       return { label: 'Closed', title: `Booking closed ${shortWhen(e.bookingCloses)}` };
     case 'full':
       return { label: 'Full', title: 'Fully booked' };
@@ -96,7 +97,7 @@ export function bookingLine(e: EventItem): string {
   const left = e.capacity === null ? null : Math.max(0, e.capacity - e.bookingCount);
   const places = left === null ? 'no place limit' : `${left} of ${e.capacity} place${e.capacity === 1 ? '' : 's'} left`;
   if (e.bookingState === 'not-open') return `Booking opens ${shortWhen(e.bookingOpens)}${e.bookingCloses ? `, closes ${shortWhen(e.bookingCloses)}` : ''}`;
-  if (e.bookingState === 'closed') return `Booking closed ${shortWhen(e.bookingCloses)}`;
+  if (e.bookingState === 'closed') return hasEnded(e) ? 'Programme has ended' : `Booking closed ${shortWhen(e.bookingCloses)}`;
   if (e.bookingState === 'full') return 'Fully booked';
   return `Open for booking${e.bookingCloses ? ` until ${shortWhen(e.bookingCloses)}` : ''}, ${places}`;
 }
