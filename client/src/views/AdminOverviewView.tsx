@@ -30,9 +30,13 @@ export default function AdminOverviewView() {
     <div className="page">
       <PageHeader
         title="Overview"
+        icon="home"
         meta={
           stats
-            ? `Dataset imported ${formatDateTime(stats.importedAt)} · Last updated ${formatDateTime(stats.lastUpdated)}`
+            ? [
+                { icon: 'layers', text: `Dataset imported ${formatDateTime(stats.importedAt)}` },
+                { icon: 'refresh', text: `Last updated ${formatDateTime(stats.lastUpdated)}` },
+              ]
             : undefined
         }
       >

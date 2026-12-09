@@ -80,6 +80,7 @@ function CommentForm({
             </button>
           )}
           <button className="btn btn-primary btn-sm" disabled={busy}>
+            <Icon name={initial ? 'check' : 'message'} size={15} />
             {busy ? 'Saving…' : submitLabel}
           </button>
         </span>

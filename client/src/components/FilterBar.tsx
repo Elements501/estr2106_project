@@ -12,6 +12,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { CUHK, MY_LOCATION, PICKED_POINT, useData } from '../state/data';
 import { useToast } from '../state/toast';
 import { Icon } from './Icon';
+import { districtName } from '../utils/format';
 
 /** slider range; the last stop means "any distance" */
 export const KM_MIN = 1;
@@ -85,19 +86,20 @@ export function FilterBar() {
         </label>
 
         <label className="field">
-          <span className="field-label">Area</span>
+          <span className="field-label ico-label"><Icon name="pin" size={14} />Area</span>
           <select value={filters.district} onChange={(e) => setFilters({ district: e.target.value })}>
             <option value="">All districts</option>
             {districts.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {districtName(d)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="field field-range">
-          <span className="field-label range-label">
+          <span className="field-label ico-label range-label">
+            <Icon name="ruler" size={14} />
             Within <strong>{filters.maxKm === null ? 'any distance' : `${km} km`}</strong>
           </span>
           <input
@@ -116,7 +118,8 @@ export function FilterBar() {
         </label>
 
         <div className="field ref-field">
-          <span className="field-label" id="ref-label">
+          <span className="field-label ico-label" id="ref-label">
+            <Icon name="locate" size={14} />
             Measure distance from
           </span>
           <div className="segmented" role="group" aria-labelledby="ref-label">

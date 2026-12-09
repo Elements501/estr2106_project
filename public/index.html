@@ -11,7 +11,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#22403a" />
+    <meta name="theme-color" content="#f5f3ee" />
     <meta name="description" content="CourtSide HK - explore LCSD sports venues and activities in Hong Kong" />
     <title>CourtSide HK</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -22,7 +22,7 @@
         try { mode = localStorage.getItem('courtside-theme') || 'system'; } catch (e) {}
         var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#22403a' : '#e7eeea');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#161816' : '#f5f3ee');
       })();
     </script>
     <!-- self-hosted fonts (Barlow, Barlow Condensed; SIL OFL), copied in by client/build.mjs -->

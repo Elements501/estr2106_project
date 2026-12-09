@@ -10,7 +10,7 @@
  * paused when hidden, disposed on stop; a still frame under reduced motion.
  */
 import {
-  ACESFilmicToneMapping,
+  NeutralToneMapping,
   CanvasTexture,
   Color,
   Fog,
@@ -44,7 +44,7 @@ function floorTexture(dark: boolean) {
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
-  paintFloor(ctx, W, H, { scale: PX, ox: W / 2, oy: H / 2, colors: themeFloorColors(), alpha: dark ? 1 : 0.85, lineWidth: 5, grain: true });
+  paintFloor(ctx, W, H, { scale: PX, ox: W / 2, oy: H / 2, colors: themeFloorColors(), alpha: 1, lineWidth: 5, grain: true });
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
@@ -102,7 +102,7 @@ export function startLoginScene(host: HTMLElement): SceneHandle | null {
   const dark = document.documentElement.dataset.theme === 'dark';
   const css = getComputedStyle(document.documentElement);
   const v = (n: string, f: string) => css.getPropertyValue(n).trim() || f;
-  const floorHex = v('--floor', '#22403a');
+  const floorHex = v('--scene-floor', '#2f5d50');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let renderer: WebGLRenderer;
@@ -112,14 +112,15 @@ export function startLoginScene(host: HTMLElement): SceneHandle | null {
     return null;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = dark ? 1.05 : 1.15;
+  // Neutral tone mapping keeps the court its own green (ACES washed the light court to grey)
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = dark ? 1.1 : 1.0;
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.domElement.className = 'login-gl';
   host.appendChild(renderer.domElement);
 
   const scene = new Scene();
-  scene.background = new Color(floorHex);
+  scene.background = new Color(v('--scene-wall', '#16231f'));
   scene.fog = new Fog(floorHex, 14, 34);
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 100);
@@ -134,7 +135,7 @@ export function startLoginScene(host: HTMLElement): SceneHandle | null {
   scene.add(floor);
 
   // hall lights
-  scene.add(new HemisphereLight(0xffffff, new Color(floorHex), dark ? 0.55 : 1.1));
+  scene.add(new HemisphereLight(0xffffff, new Color(floorHex), dark ? 0.9 : 1.1));
   const spots: SpotLight[] = [];
   for (const x of [-9, 0, 9]) {
     const s = new SpotLight(0xfff6e8, dark ? 140 : 90, 30, 0.55, 0.65, 1.6);

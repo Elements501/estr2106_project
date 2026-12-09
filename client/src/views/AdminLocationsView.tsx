@@ -214,7 +214,8 @@ export default function AdminLocationsView() {
     <div className="page">
       <PageHeader
         title="Venues"
-        meta={venues.length ? `${shown.length} of ${plural(venues.length, 'venue')}` : undefined}
+        icon="building"
+        meta={venues.length ? [{ icon: 'building', text: `${shown.length} of ${plural(venues.length, 'venue')}` }] : undefined}
         actions={
           <button className="btn btn-primary" onClick={() => select('new')}>
             <Icon name="plus" /> New venue

@@ -169,7 +169,7 @@ export default function AdminUsersView() {
 
   return (
     <div className="page">
-      <PageHeader title="Users" meta={users ? plural(users.length, 'account') : undefined}>
+      <PageHeader title="Users" icon="users" meta={users ? [{ icon: 'user', text: plural(users.length, 'account') }] : undefined}>
         Create, view, edit and delete user accounts (username and password).
       </PageHeader>
       {error ? (

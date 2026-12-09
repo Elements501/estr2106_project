@@ -41,11 +41,11 @@ function LuckyStage({ event, onDone }: { event: EventItem; onDone: () => void })
           zones,
           targetId: event.venueId,
           colors: {
-            floor: themeHex('--floor', '#22403a'),
-            line: themeHex('--line', '#f1f4f2'),
+            floor: themeHex('--scene-floor', '#2f5d50'),
+            line: themeHex('--scene-ink', '#2a1d12'),
             teal: themeHex('--teal', '#2cc4b2'),
-            text: themeHex('--text', '#f1f4f2'),
-            jersey: themeHex('--jersey', '#e8b923'),
+            text: themeHex('--scene-ink', '#2a1d12'),
+            jersey: themeHex('--scene-ink', '#173b31'),
             basketball: themeHex('--paint-basketball', '#d0452f'),
             volleyball: themeHex('--paint-volleyball', '#e8b923'),
           },
@@ -144,10 +144,19 @@ export default function EventsView() {
     <div className="page">
       <PageHeader
         title="Events"
-        meta={events ? `${events.length} programmes · ${venues.length} venues · ${types.length} activity types` : undefined}
+        icon="calendar"
+        meta={
+          events
+            ? [
+                { icon: 'layers', text: `${events.length} programmes` },
+                { icon: 'building', text: `${venues.length} venues` },
+                { icon: 'tag', text: `${types.length} activity types` },
+              ]
+            : undefined
+        }
         actions={
           <button className="btn btn-primary btn-lucky" onClick={feelingLucky} disabled={rolling || !events}>
-            <Icon name="ball" /> {rolling ? 'Serving…' : "I'm feeling lucky"}
+            <Icon name="dice" /> {rolling ? 'Serving…' : "I'm feeling lucky"}
           </button>
         }
       >
@@ -169,7 +178,7 @@ export default function EventsView() {
               <input type="search" placeholder="Search events, activity types, venues…" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <label className="field">
-              <span className="field-label">Venue</span>
+              <span className="field-label ico-label"><Icon name="building" size={14} />Venue</span>
               <select value={venue} onChange={(e) => setVenue(e.target.value)}>
                 <option value="">All venues</option>
                 {venues.map(([id, name]) => (
@@ -180,7 +189,7 @@ export default function EventsView() {
               </select>
             </label>
             <label className="field">
-              <span className="field-label">Type</span>
+              <span className="field-label ico-label"><Icon name="tag" size={14} />Type</span>
               <select value={type} onChange={(e) => setType(e.target.value)}>
                 <option value="">All types</option>
                 {types.map((t) => (
@@ -189,7 +198,7 @@ export default function EventsView() {
               </select>
             </label>
             <label className="field">
-              <span className="field-label">Sort</span>
+              <span className="field-label ico-label"><Icon name="sort" size={14} />Sort</span>
               <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
                 <option value="date">Date</option>
                 <option value="likes">Most liked</option>
@@ -233,7 +242,7 @@ export default function EventsView() {
           footer={
             <>
               <button className="btn btn-ghost" onClick={feelingLucky} disabled={rolling}>
-                <Icon name="ball" /> Serve again
+                <Icon name="dice" /> Serve again
               </button>
               <a className="btn btn-primary" href={`/locations/${lucky.venueId}`}>
                 Go to venue
@@ -247,7 +256,7 @@ export default function EventsView() {
             <EventDetail event={lucky} />
             <div className="lucky-actions">
               <LikeButton event={lucky} onChange={update} />
-              <BookButton event={lucky} onChange={update} />
+              <BookButton event={lucky} onChange={update} primary />
             </div>
           </div>
         </Modal>

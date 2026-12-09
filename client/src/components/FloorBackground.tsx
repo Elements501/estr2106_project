@@ -11,14 +11,14 @@ import { useLayoutEffect, useRef } from 'react';
 import { paintFloor, themeFloorColors } from '../fx/court';
 import { useTheme } from '../state/theme';
 
-export function FloorBackground({ calm = false }: { calm?: boolean }) {
+export function FloorBackground({ calm = false, scene = false }: { calm?: boolean; scene?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { resolved } = useTheme();
 
   // a layout effect, so a theme switch repaints in the same frame as the new colours
   useLayoutEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas || !scene) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     let raf = 0;
@@ -57,7 +57,9 @@ export function FloorBackground({ calm = false }: { calm?: boolean }) {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
     };
-  }, [resolved, calm]);
+  }, [resolved, calm, scene]);
 
+  // working pages have a plain background (DESIGN.md); the painted court is for the scenes
+  if (!scene) return null;
   return <canvas ref={ref} className="floor-bg" aria-hidden="true" />;
 }

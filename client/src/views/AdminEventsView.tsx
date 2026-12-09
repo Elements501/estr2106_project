@@ -406,7 +406,8 @@ export default function AdminEventsView() {
     <div className="page">
       <PageHeader
         title="Programmes"
-        meta={events ? `${shown.length} of ${events.length} events` : undefined}
+        icon="calendar"
+        meta={events ? [{ icon: 'layers', text: `${shown.length} of ${events.length} events` }] : undefined}
         actions={
           <>
             <LastUpdated compact />
@@ -432,7 +433,7 @@ export default function AdminEventsView() {
               <input type="search" placeholder="Search title, type, venue or activity no…" value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <label className="field">
-              <span className="field-label">Venue</span>
+              <span className="field-label ico-label"><Icon name="building" size={14} />Venue</span>
               <select value={venue} onChange={(e) => setVenue(e.target.value)}>
                 <option value="">All venues</option>
                 {venues.map((v) => (

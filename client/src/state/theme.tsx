@@ -45,7 +45,7 @@ const resolve = (mode: ThemeMode, systemDark: boolean): 'light' | 'dark' => (mod
 function applyTheme(t: 'light' | 'dark') {
   const root = document.documentElement;
   if (root.dataset.theme !== t) root.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#22403a' : '#e7eeea');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#161816' : '#f5f3ee');
 }
 
 /** Run a DOM change as a cross-fade when the browser supports it. */

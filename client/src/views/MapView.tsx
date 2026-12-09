@@ -16,7 +16,7 @@ import { LeafletMap, type MapMarker } from '../components/LeafletMap';
 import { RatingFigure } from '../components/Stars';
 import { PICKED_POINT, useData } from '../state/data';
 import { useToast } from '../state/toast';
-import { formatKm, plural } from '../utils/format';
+import { districtName, formatKm, plural } from '../utils/format';
 
 export default function MapView() {
   const { filtered, loading, error, reload, venues, ref, setRef, filters, jersey, picking, resetFilters } = useData();
@@ -37,7 +37,7 @@ export default function MapView() {
         lat: v.latitude,
         lng: v.longitude,
         title: v.name,
-        subtitle: `${v.district} · ${plural(v.eventCount, 'programme')} · ${formatKm(v.distance)} from ${ref.label}`,
+        subtitle: `${districtName(v.district)} · ${plural(v.eventCount, 'programme')} · ${formatKm(v.distance)} from ${ref.label}`,
         count: v.eventCount,
         num: jersey.get(v.id),
         href: `/locations/${v.id}`,
@@ -61,7 +61,7 @@ export default function MapView() {
 
   return (
     <div className="page">
-      <PageHeader title="Map" meta={venues.length ? `${filtered.length} of ${venues.length} venues shown` : undefined} actions={<LastUpdated />}>
+      <PageHeader title="Map" icon="map" meta={venues.length ? [{ icon: 'pin', text: `${filtered.length} of ${venues.length} venues shown` }] : undefined} actions={<LastUpdated />}>
         Each ball is a venue, numbered as in the venue table. Point at one to see it, then open the venue.
       </PageHeader>
       {loading && !venues.length ? (

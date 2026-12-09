@@ -130,7 +130,11 @@ export default function BookingsView() {
 
   return (
     <div className="page">
-      <PageHeader title="My bookings" meta={list ? `${plural(list.length, 'booking')} · ${plural(feedback?.length || 0, 'feedback message')}` : undefined}>
+      <PageHeader
+        title="My bookings"
+        icon="ticket"
+        meta={list ? [{ icon: 'ticket', text: plural(list.length, 'booking') }, { icon: 'message', text: plural(feedback?.length || 0, 'feedback message') }] : undefined}
+      >
         Programmes you booked, and the feedback you sent to the admin. Bookings are kept in this app, not sent to LCSD.
       </PageHeader>
 

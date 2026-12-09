@@ -13,7 +13,7 @@ import { RatingFigure } from '../components/Stars';
 import { useData } from '../state/data';
 import { useToast } from '../state/toast';
 import type { Venue } from '../types';
-import { formatKm, plural } from '../utils/format';
+import { districtName, formatKm, plural } from '../utils/format';
 
 export default function FavouritesView() {
   const { setFavourite, withDistance, ref, jersey } = useData();
@@ -40,7 +40,7 @@ export default function FavouritesView() {
 
   return (
     <div className="page">
-      <PageHeader title="Favourites" meta={list ? plural(list.length, 'starred venue') : undefined}>
+      <PageHeader title="Favourites" icon="star" meta={list ? [{ icon: 'star', text: plural(list.length, 'starred venue') }] : undefined}>
         Venues you starred. Add more with the star in the venue table or on a venue page.
       </PageHeader>
       {error ? (
@@ -67,7 +67,7 @@ export default function FavouritesView() {
                 </a>
                 <span className="roster-sub">{v.address}</span>
               </div>
-              <span className="roster-district">{v.district}</span>
+              <span className="roster-district">{districtName(v.district)}</span>
               <span className="roster-stat">
                 <strong>{v.eventCount}</strong> programmes
               </span>

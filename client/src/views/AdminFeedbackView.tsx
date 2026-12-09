@@ -11,7 +11,7 @@ import { FeedbackInbox } from '../components/FeedbackInbox';
 export default function AdminFeedbackView() {
   return (
     <div className="page">
-      <PageHeader title="Feedback">Messages users sent about wrong programme details, facility issues and website problems.</PageHeader>
+      <PageHeader title="Feedback" icon="message">Messages users sent about wrong programme details, facility issues and website problems.</PageHeader>
       <FeedbackInbox />
     </div>
   );

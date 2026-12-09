@@ -47,6 +47,10 @@ export function EmptyState({ icon, title, children }: { icon?: IconName; title: 
 }
 
 /** The header band's WebGL light layer, loaded lazily; the painted floor shows without it. */
+// The overhead-light shader read as grey smudges on the plain page grounds, so it is off;
+// the court and the light live in the login scene and the lucky draw instead.
+const SHOW_HEADER_LIGHT = false;
+
 function HeaderLight() {
   const ref = useRef<HTMLCanvasElement>(null);
   const { resolved } = useTheme();
@@ -74,18 +78,46 @@ function HeaderLight() {
  * Page header: the "you are here" ball, the display title, then a line of live counts
  * and a short description. User pages get the WebGL light band; admin pages stay calm.
  */
-export function PageHeader({ title, meta, children, actions }: { title: ReactNode; meta?: ReactNode; children?: ReactNode; actions?: ReactNode }) {
+export interface MetaItem {
+  icon: IconName;
+  text: ReactNode;
+}
+
+export function PageHeader({
+  title,
+  icon,
+  meta,
+  children,
+  actions,
+}: {
+  title: ReactNode;
+  icon?: IconName;
+  meta?: ReactNode | MetaItem[];
+  children?: ReactNode;
+  actions?: ReactNode;
+}) {
   const { path } = useRouter();
   const lit = !path.startsWith('/admin');
   return (
     <header className={`page-header ${lit ? 'lit' : ''}`}>
-      {lit && <HeaderLight />}
+      {lit && SHOW_HEADER_LIGHT && <HeaderLight />}
       <div className="page-title">
         <h1>
-          <span className="here-ball" aria-hidden="true" />
+          {icon && <Icon name={icon} size={34} className="page-icon" />}
           {title}
         </h1>
-        {meta && <p className="page-meta">{meta}</p>}
+        {meta && (
+          <p className="page-meta">
+            {Array.isArray(meta)
+              ? meta.map((m, i) => (
+                  <span key={i} className="meta-item">
+                    <Icon name={m.icon} size={16} />
+                    {m.text}
+                  </span>
+                ))
+              : meta}
+          </p>
+        )}
         {children && <p className="page-sub">{children}</p>}
       </div>
       {actions && <div className="page-actions">{actions}</div>}

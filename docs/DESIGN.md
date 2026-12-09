@@ -1,42 +1,44 @@
 ---
 name: CourtSide HK
-description: LCSD venues and programmes, drawn on a multi-sport hall floor.
+description: LCSD venues and programmes, with the friendly feel of a neighbourhood sports centre.
 colors:
-  # Dark theme, "Arena" (indoor PU hall floor). This is the primary rendition.
-  arena-floor: "#22403a"
-  arena-runoff: "#1a322d"
-  arena-panel: "#284740"
-  arena-panel-raised: "#2f5149"
-  arena-line: "#f1f4f2"
-  arena-line-soft: "#f1f4f259"
-  arena-text: "#f1f4f2"
-  arena-text-2: "#bccbc6"
-  arena-muted: "#a3b8b1"
-  arena-teal: "#2cc4b2"
-  arena-teal-ink: "#062d29"
-  arena-teal-wash: "#2cc4b21f"
-  arena-jersey: "#e8b923"
-  arena-danger: "#ff8466"
-  # Light theme, "Day session" (day-lit hard court).
-  day-floor: "#e7eeea"
-  day-runoff: "#d8e2dc"
-  day-panel: "#f6f8f7"
-  day-panel-raised: "#ffffff"
-  day-line: "#13201c"
-  day-line-soft: "#13201c33"
-  day-text: "#13201c"
-  day-text-2: "#3b4c46"
-  day-muted: "#55665f"
+  # Light theme, "Day": calm cool grey with a faint teal hint; teal only for action
+  day-page: "#eff6f5"
+  day-surface: "#ffffff"
+  day-raised: "#f7fbfb"
+  day-sunken: "#e7f1f0"
+  day-border: "#dae6e5"
+  day-border-strong: "#848f8e"
+  day-text: "#18201f"
+  day-text-2: "#48524f"
+  day-muted: "#66706d"
   day-teal: "#0f766e"
+  day-teal-strong: "#0d9488"
   day-teal-ink: "#ffffff"
-  day-teal-wash: "#0f766e1a"
-  day-jersey: "#8a6100"
-  day-danger: "#b3341c"
-  # Floor paint. Lives only in the floor texture and WebGL scenes, never on UI controls.
-  paint-basketball: "#d0452f"
-  paint-volleyball: "#e8b923"
-  paint-badminton: "#f1f4f2"
-  # Activity family codes (chips, map legend, pictograms). The same hues in both themes.
+  day-number: "#3f6b66"
+  day-orange: "#c2410c"
+  day-danger: "#b42318"
+  # Dark theme, "Night": calm charcoal with a faint teal hint; bright teal for action
+  night-page: "#0f1616"
+  night-surface: "#171f1f"
+  night-raised: "#1d2726"
+  night-sunken: "#0c1211"
+  night-border: "#27302f"
+  night-border-strong: "#5f6a69"
+  night-text: "#eef2f1"
+  night-text-2: "#c2cac8"
+  night-muted: "#939d9a"
+  night-teal: "#2dd4bf"
+  night-teal-ink: "#042f2e"
+  night-number: "#8fbfb8"
+  night-orange: "#fb923c"
+  night-danger: "#ff8a70"
+  # Scenes only (login three.js court, lucky-draw court): a green sports court
+  scene-court-day: "#a6d9b3"
+  scene-court-night: "#2f5d50"
+  paint-basketball: "#c8432c"
+  paint-volleyball: "#e0a91a"
+  # Activity family codes (pictograms only); the same in both themes
   code-racket: "#5aa0e6"
   code-team: "#e0773b"
   code-dance: "#c07ad6"
@@ -46,400 +48,325 @@ colors:
 typography:
   display:
     fontFamily: "'Barlow Condensed', 'Arial Narrow', sans-serif"
-    fontSize: "clamp(2.6rem, 1.6rem + 2.6vw, 4rem)"
-    fontWeight: 800
-    lineHeight: 0.95
-    letterSpacing: "0.005em"
+    fontSize: "clamp(2.4rem, 1.6rem + 2.2vw, 3.5rem)"
+    fontWeight: 700
+    lineHeight: 1
   title:
-    fontFamily: "'Barlow Condensed', 'Arial Narrow', sans-serif"
-    fontSize: "1.5rem"
+    fontFamily: "'Barlow', system-ui, sans-serif"
+    fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: 1.05
-    letterSpacing: "0.01em"
-  meta:
-    fontFamily: "'Barlow Condensed', 'Arial Narrow', sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.06em"
+    lineHeight: 1.25
   label:
-    fontFamily: "'Barlow Condensed', 'Arial Narrow', sans-serif"
+    fontFamily: "'Barlow', system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "0.06em"
+    fontWeight: 600
+    lineHeight: 1.3
   body:
     fontFamily: "'Barlow', system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 500
-    lineHeight: 1.45
-    letterSpacing: "0em"
+    lineHeight: 1.5
   numeral:
     fontFamily: "'Barlow Condensed', 'Arial Narrow', sans-serif"
     fontSize: "1.625rem"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1
-    letterSpacing: "0em"
 rounded:
-  none: "0px"
+  sm: "6px"
+  md: "10px"
+  lg: "14px"
+  pill: "999px"
   ball: "50%"
 spacing:
-  hair: "4px"
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  lg: "24px"
-  xl: "40px"
-  court: "56px"
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  2xl: "40px"
 components:
   button-primary:
-    backgroundColor: "{colors.arena-teal}"
-    textColor: "{colors.arena-teal-ink}"
+    backgroundColor: "{colors.day-teal}"
+    textColor: "{colors.day-teal-ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "10px 16px"
+    rounded: "{rounded.md}"
     height: "40px"
-  button-line:
-    backgroundColor: "transparent"
-    textColor: "{colors.arena-text}"
+  button-secondary:
+    backgroundColor: "{colors.day-surface}"
+    textColor: "{colors.day-text}"
     typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "10px 16px"
-    height: "40px"
-  button-danger:
-    backgroundColor: "transparent"
-    textColor: "{colors.arena-danger}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "10px 16px"
+    rounded: "{rounded.md}"
     height: "40px"
   input:
-    backgroundColor: "{colors.arena-runoff}"
-    textColor: "{colors.arena-text}"
+    backgroundColor: "{colors.day-surface}"
+    textColor: "{colors.day-text}"
     typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "9px 12px"
+    rounded: "{rounded.md}"
     height: "40px"
-  nav-tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.arena-text-2}"
+  chip:
+    backgroundColor: "{colors.day-sunken}"
+    textColor: "{colors.day-text}"
     typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "0 4px"
-    height: "72px"
-  nav-tab-active:
-    textColor: "{colors.arena-text}"
-  chip-code:
-    backgroundColor: "{colors.arena-panel-raised}"
-    textColor: "{colors.arena-text}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "3px 8px"
-    height: "24px"
+    rounded: "{rounded.pill}"
+    height: "26px"
   map-pin:
-    backgroundColor: "{colors.arena-line}"
-    textColor: "{colors.arena-floor}"
-    typography: "{typography.label}"
+    backgroundColor: "{colors.day-text}"
+    textColor: "{colors.day-surface}"
     rounded: "{rounded.ball}"
     size: "30px"
   map-pin-selected:
-    backgroundColor: "{colors.arena-teal}"
-    textColor: "{colors.arena-teal-ink}"
+    backgroundColor: "{colors.day-teal}"
+    textColor: "{colors.day-teal-ink}"
 ---
 
 # Design System: CourtSide HK
 
 > Source of truth for every visual decision in `client/src` and `public/styles.css`.
-> Product truth lives in [PRODUCT.md](PRODUCT.md). The direction contract lives in
-> `.impeccable/surfaces/client-src.md`. If code and this file disagree, fix one of them in the same change.
+> Product truth lives in [PRODUCT.md](PRODUCT.md). If code and this file disagree, fix one of them in the same change.
 
 ## Overview
 
-**The interface is drawn on a multi-sport hall floor.** The picture behind it is a Hong Kong sports-centre arena where badminton, basketball and volleyball courts are painted over each other on one PU floor. The app takes four things from that floor and nothing else:
+**A friendly neighbourhood sports centre, not a control room.** CourtSide HK helps people find a venue, see what's on, and book a place. It should feel like the noticeboard and front desk of a well-run community sports centre: warm, clear and easy to scan.
 
-1. **Palette.** Floor green ground, white boundary lines, the teal accent.
-2. **Type.** Condensed uppercase lettering in the spirit of floor stencils and jersey numbers.
-3. **Density.** A scoresheet-tight table rhythm with tabular numerals.
-4. **One signature move.** *The selection line.* Whatever you selected is outlined by a teal court line. On the venues page that line continues across the centre line to the venue's pin on the map.
+The ball-game identity comes from a few deliberate things, not from decorating every surface:
 
-Navigation, tables, forms, tabs and the map stay the standard web controls a grader already knows. The world never hides a feature, and every graded feature is one click from the top bar.
+1. **Teal means action.** Teal is the brand and action color: primary buttons, the active tab, selection, focus, on-states, the logo ball and inline icons in context. Everything else is calm grey with a faint teal hint.
+2. **Venue numbers.** Each of the 10 venues has a number (01–10, alphabetical), shown like a jersey number in a muted teal-slate. The same number appears on the table, the map pin, the detail page and the lucky draw.
+3. **The court, at the big moments only.** The login page and the lucky draw show a green sports court with painted court lines. Working pages (tables, lists, forms, map, admin) have no court lines.
+4. **The selection line.** Selecting a venue draws a teal line from its row to its pin on the map.
 
-**What this refuses.** White rounded cards with soft shadows, icon-in-a-tinted-square tiles, Inter on grey, gradient blobs, glass, and emoji. These are the AI-default dashboard look the old site wore.
+**What changed from the first build, and why.** The first build put teal on a floor-green ground. The two hues were too close, so primary buttons didn't stand out. Its all-caps condensed labels, 2px white outlines and court lines over every page also read as "techy". This version fixes both:
+- warm neutral grounds;
+- sentence-case labels, soft corners and 1px borders;
+- court lines only where they mean something.
 
-**Two renditions, both first-class.** The site keeps its light / dark / auto setting (a graded feature).
-- **Arena** (dark): the indoor PU floor under hall lights. This is the hero rendition, the one shown in the demo.
-- **Day session** (light): the same floor lit by daylight. The ground goes pale grey-green and the lines turn to ink.
+**Two themes, both first-class.** The light / dark / auto switch is a graded feature.
+- **Day** (light): a calm light-grey page, white surfaces, ink text, teal actions.
+- **Night** (dark): calm charcoal, bright teal actions.
 
-**Craft bar (not style source).** Our ConsensusLab project: a strict line hierarchy, square geometry, honest data-driven visuals, and WebGL only for big moments.
+**History.** The first build used a floor-green ground, so teal had nothing to stand out against. The second was warm beige, and teal got lost. The third made teal own the bar and the band, and everything looked green. This version uses neutrals with a faint teal hint (OKLCH chroma ≈ 0.01). That keeps them on-palette without going full grey, and teal is spent only where you act. Icons and roomier spacing carry the friendliness.
 
 ## Colors
 
-Color strategy: **Committed.** Floor green owns the whole shell in Arena (60%+ of the surface). Teal is the single accent, and the floor paint stays inside the floor.
+Color strategy: **calm neutral, teal for action.** The neutrals carry a faint teal hint for cohesion. Saturated teal appears only where the visitor acts or is located. Orange is a small warm secondary for counts.
 
-### Primary: Teal (binding brand color)
-- **Arena Teal** `#2cc4b2` / **Day Teal** `#0f766e`: the only interactive accent.
-- Allowed jobs, and only these: the active nav tab underline, the primary button, the selection line, the selected map pin, focus rings, and toggle "on" states (favourite, booked).
-- `teal-wash` (12% / 10%) fills a selected table row behind the selection line.
+### Teal (binding brand color)
+| Role | Day | Night |
+|---|---|---|
+| Action: primary button, active tab, links on hover, focus (`--teal`) | `#0f766e`, white text 5.4:1 | `#2dd4bf`, `#042f2e` text |
+| Fills: selected pin, selected extent bar, selection line (`--teal-strong`) | `#0d9488` | `#2dd4bf` |
+| Wash: active tab pill, selected row, on-states (`--teal-wash`) | teal 10% | teal 14% |
+| Venue numbers (`--jersey`, muted teal-slate) | `#3f6b66` | `#8fbfb8` |
 
-### Neutral: Floor and lines
-| Role | Arena | Day | Use |
+- **Top bar:** the page color with a 1px border. The active tab is a teal-wash pill with teal text, the theme switch's "on" segment is teal, and the logo ball is teal.
+- **Header band:** none. The page header sits on the page, closed by a hairline.
+
+### Orange (secondary): counts only
+`#c2410c` (Day) / `#fb923c` (Night). Used for count badges, date-group counts, legend counts and "few places left". Never on a button.
+
+### Neutrals (faint teal hint, never pure grey)
+| Role | Day | Night | Use |
 |---|---|---|---|
-| floor | `#22403a` | `#e7eeea` | Page ground. Carries the floor texture. |
-| runoff | `#1a322d` | `#d8e2dc` | Out-of-bounds zone: inputs, table header band, footer, inset tracks. |
-| panel | `#284740` | `#f6f8f7` | Solid regions (table body, forms, modals). |
-| panel-raised | `#2f5149` | `#ffffff` | Hovered row, chips, popovers. |
-| line | `#f1f4f2` | `#13201c` | **Boundary lines**: frames, dividers, button borders. |
-| line-soft | line 35% / 20% | | Row separators and inner dividers. |
-| text / text-2 / muted | `#f1f4f2` / `#bccbc6` / `#a3b8b1` | `#13201c` / `#3b4c46` / `#55665f` | Body, secondary, meta. All ≥ 4.5:1 on floor and panel. |
-| jersey | `#e8b923` | `#8a6100` | Row numbers and big stat numerals only. |
-| danger | `#ff8466` | `#b3341c` | Delete, cancel booking, errors, "Full". |
+| page | `#eff6f5` | `#0f1616` | Page background, top bar. |
+| surface | `#ffffff` | `#171f1f` | Tables, lists, panels, inputs, modals. |
+| raised | `#f7fbfb` | `#1d2726` | Row hover, popovers. |
+| sunken | `#e7f1f0` | `#0c1211` | Table header band, date headers, modal footer. |
+| border | `#dae6e5` | `#27302f` | Panel outlines, dividers. |
+| border-strong | `#848f8e` | `#5f6a69` | Control outlines and unselected pin rings, at ≥3:1 for non-text contrast. |
+| text / text-2 / muted | `#18201f` / `#48524f` / `#66706d` | `#eef2f1` / `#c2cac8` / `#939d9a` | All pass 4.5:1 on page and surface. |
+| danger | `#b42318` | `#ff8a70` | Delete, cancel booking, errors, "Full". |
 
-### Floor paint (decor only)
-Basketball red `#d0452f`, volleyball yellow `#e8b923` and badminton white `#f1f4f2` are drawn **only** in the floor texture, the header shader band and the WebGL scenes. They are never on a button, chip or text. That keeps red from reading as danger and yellow from reading as a warning.
+### Scene colors (login and lucky draw only)
+The scenes use a green sports court: `#2f5d50` (Night) or `#a6d9b3` (Day). On it are white badminton lines, basketball red `#c8432c` and volleyball yellow `#e0a91a`. Zone ink is `#f1f4f2` (Night) or `#173b31` (Day). The teal ball is clearly lighter than the Night court and darker than the Day court.
 
 ### Activity family codes
-Each LCSD activity type maps to one family. A family owns a hue and a pictogram, and both appear together on chips, map legend rows and event rows. Color is never the only signal: the pictogram and the label always come with it.
+Each LCSD activity type maps to one of six families (`client/src/utils/activity.ts`). The chip gets a 10% tint of the family hue, a 30% hairline, and the pictogram in the hue mixed toward the text color for contrast. Color is never the only signal, because the pictogram and the label always come with it.
 
-| Family | Hue | Pictogram | Activity types in the data |
-|---|---|---|---|
-| Racket | `#5aa0e6` | shuttlecock | Badminton, Table-tennis, Squash, Tennis, Mini-tennis |
-| Team & ball | `#e0773b` | ball with seams | Basketball, Volleyball, Gateball, Lawn Bowls, Golf |
-| Dance | `#c07ad6` | figure mid-step | Aerobic, Social, Jazz, Children, Western Folk, Chinese Dance |
-| Fitness | `#8cc56f` | dumbbell | Fitness (Multi-gym), Fitness Exercise, equipment briefings |
-| Mind & body | `#d9c58a` | open palm | Tai Chi, Tai Chi Sword, Baduanjin, Yoga, Body-Mind Stretch |
-| Community | `#9fb0aa` | two figures | Healthy Elderly Scheme, Meeting Point, Horticultural, other |
-
-The mapping lives in one module (`client/src/utils/activity.ts`), so map pins, chips and filters can never drift apart.
+| Family | Pictogram | Activity types |
+|---|---|---|
+| Racket | shuttlecock | Badminton, Table-tennis, Squash, Tennis |
+| Team & ball | ball | Basketball, Volleyball, Gateball, Lawn Bowls, Golf |
+| Dance | figure | Aerobic, Social, Jazz, Folk, Chinese Dance |
+| Fitness | dumbbell | Fitness, Multi-gym |
+| Mind & body | open palm | Tai Chi, Baduanjin, Yoga, Stretch |
+| Community | two figures | Elderly schemes, Meeting Point, other |
 
 ### Named Rules
-- **One accent, rationed.** If teal appears somewhere not on the allowed-jobs list, remove it.
-- **Paint stays on the floor.** Red and yellow court paint never touch a control.
-- **No gradients on UI.** The only soft light is the gym-light hotspot in the header shader and the login scene.
+- **Teal is spent on action.** If teal sits on something that is not an action, a selection, an on-state or an inline icon in context, remove it.
+- **No large green regions.** No teal bars, bands or tinted grounds; neutrals keep only a faint hint (chroma ≤ 0.012).
+- **Court paint stays in the scenes.**
 
 ## Typography
 
-Self-hosted from `@fontsource` (copied into `public/fonts/`) so the demo works without Google Fonts.
+Fonts are self-hosted from `@fontsource` (copied into `public/fonts/`).
 
-- **Barlow Condensed 600/700/800**: display, titles, labels, buttons, tabs, numerals. Its narrow highway-sign proportions read like floor stencils and jersey lettering.
-- **Barlow 400/500/600/700**: body copy, table cells, form text.
-- `font-variant-numeric: tabular-nums` is set on `body`. Distances, fees, counts and times always line up.
-
-### Hierarchy
-| Token | Size | Weight | Case | Use |
-|---|---|---|---|---|
-| display | clamp(2.6–4rem) | 800 | UPPER | Page title inside the court plate (VENUES, EVENTS). One per page. |
-| title | 1.5rem | 700 | UPPER | Section and modal titles, venue name on the detail page. |
-| numeral | 1.625rem | 800 | n/a | Jersey row numbers (01–10), stat values. Jersey color. |
-| label | 0.875rem | 700 | UPPER, +0.06em | Buttons, tabs, table headers, chips. |
-| meta | 1.125rem | 700 | UPPER, +0.06em | The line **below** a display title, stating live counts: `10 VENUES · 747 PROGRAMMES · 10 DISTRICTS`. Nothing sits above a heading. |
-| body | 0.9375rem | 500 | Sentence | Everything else. Minimum is 12px for meta. |
+- **Barlow 400/500/600/700** is for everything you read or click: navigation, buttons, labels, table headers, body and chips. It is set in **sentence case** with normal letter-spacing.
+- **Barlow Condensed 700/800** is only for the page `h1`, venue numbers, times, fees and other big numerals. These are the scoreboard moments.
+- `font-variant-numeric: tabular-nums` is set on `body`.
 
 ### Type ramp
-Every `font-size` in `public/styles.css` is one of these custom properties (declared on `:root`). Add a step here before adding a size in CSS.
+Every `font-size` in `public/styles.css` is one of these custom properties on `:root`.
 
-| Token | Size | Typical use |
+| Token | Size | Use |
 |---|---|---|
-| `--fs-meta` | 0.75rem (12px) | Smallest meta, attribution. The floor for text. |
-| `--fs-xs` | 0.8125rem | Table headers, chip labels, field labels, captions. |
-| `--fs-sm` | 0.875rem | Buttons, tabs, secondary cells. |
-| `--fs-body` | 0.9375rem (15px) | Body text (`body` is 15px). |
-| `--fs-md` | 1rem | Venue names, fixture titles, fees on mobile. |
-| `--fs-lg` | 1.125rem | Meta line, popup titles. |
-| `--fs-xl` | 1.25rem | Panel titles, modal titles. |
-| `--fs-title` | 1.5rem | Section titles, empty-state titles. |
-| `--fs-numeral` | 1.625rem | Jersey numbers, brand wordmark, roster numbers. |
-| `--fs-stat` | 2rem | Lucky-draw result title. |
-| `--fs-hero` / `--fs-hero-lg` | 2.5rem / 3rem | Login title (mobile / desktop). |
-| `--fs-display` | clamp(2.6rem → 4rem) | The one page `h1`. |
+| `--fs-meta` | 0.75rem | Attribution and the smallest meta text. Nothing goes smaller. |
+| `--fs-xs` | 0.8125rem | Field labels, chip text, captions. |
+| `--fs-sm` | 0.875rem | Buttons, tabs, table headers, secondary cells. |
+| `--fs-body` | 0.9375rem | Body text (15px). |
+| `--fs-md` | 1rem | Venue names, event titles. |
+| `--fs-lg` | 1.125rem | The meta line under the title, fees, popup titles. |
+| `--fs-xl` | 1.25rem | Panel and modal titles. |
+| `--fs-title` | 1.5rem | Section titles, times, empty-state titles. |
+| `--fs-numeral` | 1.625rem | Venue numbers, the wordmark. |
+| `--fs-stat` | 1.75rem | The lucky-draw result title. |
+| `--fs-hero` / `--fs-hero-lg` | 2.25rem / 2.75rem | The login title (mobile / desktop). |
+| `--fs-display` | clamp(2.4rem → 3.5rem) | The page `h1`. |
 
 ### Named Rules
-- **Uppercase is for lettering, not reading.** Titles, labels and meta lines are uppercase. Anything longer than 6 words is sentence case.
-- **Real numbers in the meta line.** The meta line states live counts from data (`10 VENUES · 747 PROGRAMMES`), never a slogan.
-- **No kickers or eyebrows.** Nothing small and uppercase sits above a heading; context goes in the meta line below it.
+- **Sentence case everywhere.** "My bookings", "Add to favourites", "Data last updated". UI text is never uppercase.
+- **Real numbers in the meta line.** Under each `h1` there is one line of live counts ("10 venues · 747 programmes · 10 districts"), never a slogan. Nothing sits above a heading.
 
 ## Layout
 
-### The floor grid
-- The page ground is the **floor**: `--floor` under a fixed full-viewport 2D canvas (`components/FloorBackground.tsx`) that paints the three overlapping court line systems from real court dimensions in metres (`client/src/fx/court.ts`: basketball 28×15, volleyball 18×9, four badminton courts 13.4×6.1). The basketball sidelines sit exactly on the content edges (`--maxw` minus `--gutter` each side), so the painted boundary is the layout boundary. Line alpha is 0.42 (Arena) / 0.36 (Day), and 40% of that on admin routes. It repaints on resize and theme change. It is decor and has no layout meaning.
-- **Boundary.** The main work area sits inside a 2px `line` boundary inset 20px from the viewport edge (desktop). The top bar's bottom border is the baseline.
-- **Centre line.** The Venues page splits 7fr / 5fr at a 2px centre line (the side pane's left border, sticky under the top bar). The venue detail page uses the same split without the line. There is no half centre circle: the floor canvas already carries every circle the hall has.
-- **Max width** 1560px. Gutters 40px desktop, 20px tablet, 14px phone.
-- **Spacing** steps `4 / 8 / 12 / 16 / 24 / 40 / 56`. There is more space above a heading than below it (40 above, 16 below).
+- **Max width** is 1560px. Gutters are 56px on desktop, 32px on tablet and 18px on phone. Spacing steps are `4 / 8 / 12 / 16 / 20 / 28 / 40 / 56`.
+- **Roomy density.** Friendly means breathing room:
+  - controls are 44px tall;
+  - table rows are 56px with 16px cell padding;
+  - panels have 28px padding;
+  - event rows are at least 76px with 16px / 20px padding;
+  - sections sit 40px apart, and the page header has 56px above it and 36px below.
 
-### Page anatomy (every user page)
-1. **Court plate** (`PageHeader` in `components/Common.tsx`). A 10px teal ball (the "you are here" mark), the display `h1`, then the meta line and at most two lines of sentence-case description. Plain type on the floor, no box. On user pages a WebGL light band sits behind it (see Motion). Actions sit on the right.
-2. **Filter row.** Inputs and selects in the runoff color, one row on desktop, wrapping on mobile.
-3. **Work area.** A table, list or form on a `panel` region framed by a 2px line.
+### Iconography
+- Every page heading, meta stat, filter label, table column header, fact label, section title, admin and mobile tab, and primary action carries a matching SVG icon from `components/Icon.tsx`.
+- One glyph has one meaning: the ball means "like", dice means the lucky draw, tag means fee or activity type, pin means district or venue location, and ruler means distance. The theme switch shows monitor, moon and sun icons. Disclosure uses a rotating chevron, never the browser's ▶ marker.
+- Icons are 24px-grid, 1.9 stroke, in `currentColor` (or teal next to an h1 and on actions).
+- No icon-in-a-tinted-square tiles.
+- **Page anatomy** (`PageHeader` in `components/Common.tsx`):
+  1. the page icon in teal, then the `h1`;
+  2. the meta line, one icon per stat;
+  3. at most two lines of description, with actions on the right;
+  4. then the filter row and the work area.
+- **Working pages have a plain page background.** The court floor appears only in the login scene, the lucky draw and the empty-state drawing.
 
 ### Routes
 | Route | Composition |
 |---|---|
-| `/login` | Full-bleed three.js hall-floor scene. Desktop: the login form is a square panel standing on the floor in the left third; the camera looks past it to the ball. Mobile: the form docks to the bottom and the camera is reframed (portrait FOV) so the ball lands in the top 40%. User/Admin is a two-tab switch. Theme switch top-right. |
-| `/locations` | Two halves: venue table (left, 7fr) and map (right, 5fr), with the centre line. Selection line from row to pin. |
-| `/map` | Full-width map inside the boundary, a filter strip above, and a legend panel in the bottom-left corner. |
-| `/locations/:id` | Court plate with the venue name. Left: details strip (district, address, distance, programme count) and the programme list. Right: map and comments. |
-| `/events` | A fixtures list grouped by date (date column, time, title, venue, fee, places, like, book). An **I'm feeling lucky** button in the plate starts the PixiJS draw. |
-| `/favourites`, `/bookings` | The same fixtures-list component, filtered. Empty states show an empty court diagram. |
-| `/admin/*` | A second tab row under the top bar labelled ADMIN. CRUD tables in the same table component, and modals for forms. The floor texture drops to 15% for calm. |
+| `/login` | A full-bleed three.js green-court scene (a dark green-grey hall wall behind it) with a teal ball bouncing in. The form is a white card in the left third on desktop, and docked at the bottom on mobile. |
+| `/locations` | Venue table (7fr) and a sticky map (5fr) with a centre divider. The selection line runs from row to pin. |
+| `/map` | A full-width map with the venue legend in the bottom-left corner. |
+| `/locations/:id` | Venue number and name. Left: the details panel and the programme list. Right: the map and comments. |
+| `/events` | A date-grouped list. *I'm feeling lucky* starts the PixiJS draw. |
+| `/favourites`, `/bookings` | The same list components, filtered. |
+| `/admin/*` | A second tab row, CRUD tables and modal forms. |
 
 ### Responsive
-- **≥1100px**: two halves side by side, with the selection line active.
-- **700–1099px**: halves stack (table first, map below at 420px tall). The selection line stays inside the table, with no cross-pane connector.
-- **≤960px**: the theme switch leaves the top bar and moves into the menu panel.
-- **<700px**: the top bar collapses to the wordmark, log out and a menu button. The distance column moves into each row's sub-line (`DISTRICT · 13.4 km`). The menu opens as a full-height runoff panel listing the tabs (and admin links) as large rows; the active row gets teal-wash and an inset teal underline. Tables become stacked rows: name and jersey number on top, meta below. Touch targets are ≥44px.
+- **≥1100px**: two columns; the selection line is active.
+- **700–1099px**: the columns stack, with the map below the table at 440px.
+- **≤960px**: the nav and the theme switch move into the menu panel.
+- **<700px**: a compact top bar. Table rows show the name over "District · distance". Touch targets are ≥44px.
 
 ## Elevation & Depth
-
-The floor is flat. Depth comes from **lines and value** first.
-- Level 0, **floor**: the painted ground.
-- Level 1, **panel**: solid fill and a 2px boundary line. No shadow.
-- Level 2, **raised**: things that genuinely float over content (Leaflet popups, the map legend, toasts, modals). `panel-raised` or `panel` fill, 2px line, and one soft, tight floor-tinted shadow, `--shadow`: `0 14px 34px -14px rgb(4 16 13 / .7), 0 2px 6px -2px rgb(4 16 13 / .4)` (Arena) / the same shape in ink at 38% / 20% (Day). Map pins carry a small contact shadow, like a ball on the floor.
-- Modal backdrop: floor at 82% opacity; the lucky-draw stage at 97%. No backdrop blur.
-
-### Named Rules
-- **Shadow only on what floats.** Resting panels, tables and buttons never carry a shadow. No hard offset shadows, no glass.
+- **Level 0, page.**
+- **Level 1, surface:** surface fill and a 1px `border`. In Day it also gets a hairline shadow.
+- **Level 2, floating** (popups, legend, toasts, modals): the soft `--shadow`.
+- **Modal backdrop:** the page color at 72%.
 
 ## Shapes
-
-- **Square everything.** `border-radius: 0` is set globally on panels, buttons, inputs, chips, modals, toasts and popups.
-- **The ball is the only circle.** Circles are reserved for ball-derived things: map pins, avatars, the here-mark, the like ball, the loading ball, the theme of the empty state.
-- **Line hierarchy** (from ConsensusLab, re-skinned):
-  - Tier 1, boundary `2px solid var(--line)`: page boundary, panels, tables, modals, top bar baseline.
-  - Tier 2, control `1.5px solid var(--line-soft-strong)` (line at 60%): buttons, inputs, selects, chips.
-  - Tier 3, divider `1px solid var(--line-soft)`: table rows, list separators.
-  - Signature, selection `3px solid var(--teal)`: the selection line only.
+- **Soft, not bubbly:**
+  - 6px for small controls: icon buttons, checkboxes, zoom;
+  - 10px for buttons, inputs and segmented controls;
+  - 14px for panels, tables, lists, modals and the map.
+- **Pills** for chips, tags, the like button and the theme switch.
+- **Balls** are circles: pins, avatars, the here-ball, the like ball, the loader.
+- **Borders are 1px.** Panels use `border` and controls use `border-strong`. Focus adds a teal ring. The selection line is the only 3px line.
 
 ## Components
 
-All components wrap native elements (`button`, `input`, `select`, `a`, `table`) and keep keyboard and screen reader behavior.
+All components wrap native elements and keep keyboard and screen reader behavior.
 
-### Buttons
-- **Primary**: teal fill, teal-ink text, label type, height 40, square. Hover: fill one step lighter (Arena) / darker (Day). Active: translate 1px 1px. Example: Book, Log in, Save.
-- **Line**: transparent, a Tier 2 border and line text. Hover: border goes full `line`, fill `panel-raised`. Use for secondary actions.
-- **Danger**: line style in danger color. Use for delete and cancel booking. Destructive actions confirm in a modal.
-- **Small**: height 32, padding 6/12.
-- **Disabled**: dashed border, muted text, no hover.
-
-### Like (ball) button
-- A circular 32px ball outline with a count. Liking fills it teal and the ball does one 220ms squash-and-bounce (`scale(1.15, .85)` then back). It replaces the heart icon.
-
-### Book button
-- Primary when bookable. When booked, it shows `BOOKED` with an SVG check in line style with a full teal border; on hover or focus it reads `CANCEL`. When the event is full, a disabled `FULL` in danger.
-- Places left reads `12 / 20 LEFT` in tabular numerals. When the count is ≤20% of capacity, it carries a yellow jersey color and the word `FEW`.
-
-### Chips (activity code)
-- `panel-raised` fill, a Tier 2 border, the pictogram (14px) drawn in the family hue, and an uppercase label. The hue lives in the pictogram, never in a side bar.
-- A filter chip toggles on with teal border and teal-wash fill.
-
-### Tables (venue table, admin tables)
-- Header band in `runoff`, label type, sortable headers show an SVG sort icon and `aria-sort`.
-- Rows are 44px, with Tier 3 separators. The first column is the **jersey number** (01–10, numeral type, jersey color).
-- An inline **extent bar** in the event-count column has length proportional to the real count. It is `line` colored, and teal on the selected row.
-- Hover: `panel-raised`. **Selected**: teal-wash fill, with the selection line traced around the row.
-
-### Fixtures list (events, favourites, bookings, venue programmes)
-- Grouped by date. The sticky date header in the runoff band reads `SAT 16 JAN 2027`.
-- Row: time (numeral), title (body 600), venue (muted), activity chip, fee (`FREE` or `HK$30`), places, then like and book on the right.
-- Expand row → description, age range, target group, enrol method, and a link to the source programme page.
-
-### Inputs / Fields
-- Runoff fill, a Tier 2 border, square, height 40. Focus: border goes teal plus a 2px teal outline, offset 2px.
-- Labels sit above in label type. Errors appear below in danger with the SVG alert icon.
-- Select: native `select` with a custom chevron. Checkbox: square 18px, teal fill with a white tick.
-
-### Navigation (top bar)
-- Height 72, floor background, 2px `line` bottom border.
-- Left: **wordmark**. The mark is a small court rectangle (2px lines, centre line) with a teal ball sitting just outside the right sideline ("courtside"). It is followed by `COURTSIDE HK` in Barlow Condensed 800.
-- Tabs: Venues · Map · Events · Favourites · My bookings, in label type. The active tab gets a 4px teal underline flush with the bar's baseline and `aria-current="page"`.
-- Right: theme switch (an `AUTO / DARK / LIGHT` segmented control in label type), username with a ball avatar (initial), an `ADMIN` tag when the user is admin, and a **Log out** line button.
-- Admin row: a second 44px bar in runoff, an `ADMIN` label, then the Manage events / users / venues tabs. It uses the same underline rule.
-
-### Selection Line (signature component)
-- An absolutely positioned SVG overlay owned by the Venues page.
-- When a row is selected (click, keyboard Enter, or map pin click), the overlay draws a 3px teal path tracing the row rectangle. It travels to the centre line, crosses it, and ends in a teal ring (r = 21px) around the map pin (`map.latLngToContainerPoint`).
-- Animation: the stroke-dashoffset trace runs 420ms, `cubic-bezier(.2,.7,.1,1)`. On pan, zoom, resize or scroll, the path recomputes on `requestAnimationFrame` with no animation.
-- Below 1100px, only the row outline draws. Under reduced motion, it draws instantly.
-- The path is `aria-hidden`. Selection is announced by the row's `aria-selected` and a live region (`Kwun Chung Sports Centre selected, 100 programmes`).
-
-### Map (Leaflet + OSM, restyled only)
-- Tiles: Arena applies `filter: grayscale(1) invert(1) brightness(.75) contrast(.9) sepia(.35) hue-rotate(115deg) saturate(1.6)` so streets sit in the floor's green. Day applies `grayscale(.85) contrast(.95) brightness(1.03)`. The attribution stays visible.
-- Pins: 30px balls (`line` fill, floor-colored numeral matching the jersey number), via `L.divIcon`. Selected pins are teal with a 6px teal-wash halo.
-- Popup: square, a 2px line, `--shadow`, venue name in title type, `100 PROGRAMMES · 2.6 KM`, and an `OPEN VENUE →` link.
-- Zoom control: square line buttons.
-
-### Toasts
-- Bottom-left, a raised panel whose full 2px border carries the state (teal = success, danger = error), plus a leading SVG mark (check / alert from `components/Icon.tsx`). The message is in body type. It enters with a 160ms rise and stays 3.2s. `role="status"`.
-
-### Modals
-- A centered raised panel, max 560px, with a 2px line. The title row is in title type with a square close button. Focus is trapped, Esc closes, and focus returns to the trigger.
-
-### Empty, loading, error
-- **Empty**: an outlined mini court (SVG, 2px line) with a ball resting at the centre, then one sentence and the action that fixes it (`No favourites yet. Star a venue from the venue table.`).
-- **Loading**: a 14px ball bouncing on a short line (CSS keyframes). Reduced motion shows a static ball and the word `LOADING`. Tables use skeleton rows (runoff bars), not spinners.
-- **Error**: a panel with a full 2px danger border, the alert icon, the server message and a Retry line button.
+- **Buttons.**
+  - Primary: teal fill with white (Day) or teal-ink (Night) text.
+  - Secondary: surface fill and `border-strong`; on hover the fill goes `sunken`.
+  - Danger: danger text and border.
+  - Heights are 32 / 40 / 48px.
+- **Top bar.** The page color, 76px tall, with a 1px bottom border.
+  - The wordmark: a court mark with a teal ball, then "CourtSide HK".
+  - Tabs: Barlow 600, sentence case, each with an icon. The active tab is a teal-wash pill with teal text.
+  - Right side: the theme switch (a pill segmented control: Auto / Dark / Light), the user, and Log out.
+- **Inputs.** Surface fill, `border-strong`, 10px radius, 40px tall. Labels sit above in `--fs-xs` 600 text-2. Focus adds a teal border and a teal-wash ring.
+- **Chips.** The activity chip is a `sunken` pill with a family-colored pictogram and a sentence-case label. A filter chip that is on gets a teal border and teal-wash.
+- **Tables.**
+  - A rounded surface with a 1px border.
+  - The header band is `sunken`, with sentence-case 600 text-2 labels.
+  - Rows are 48px. The first column is the venue number in orange.
+  - The event-count extent bar is neutral, and teal on the selected row. Selected rows get teal-wash.
+- **Event list.**
+  - A `sunken` date header (date and count).
+  - Each row shows time, title, chip, venue, fee, places, like and book. Rows expand to show details.
+- **Like and book.**
+  - Like is a pill with a ball outline. On like, the ball fills teal and squashes once.
+  - In event lists, Book is a secondary outlined button with a teal ticket icon that turns teal on hover. Book is filled teal only in the lucky-draw result. Each page keeps one filled primary action (I'm feeling lucky, Log in, New user, Browse venues).
+  - Booked shows a teal check in an outlined button and turns into "Cancel" on hover.
+  - Full is disabled and says "Full" in danger.
+- **Map** (Leaflet + OSM).
+  - Light mode desaturates OSM (`saturate(.35)`), so the map is never the greenest thing on screen. Dark mode is a neutral grey inversion.
+  - Pins are 30px balls: a surface fill, a 2px border-strong ring and the venue number in ink. The selected pin is solid teal with a teal-wash halo.
+  - Popups and the legend are rounded floating panels.
+- **Toasts.** A bottom-left floating panel with a teal (success) or danger (error) icon, the message, and an SVG close icon.
+- **Empty, loading, error.**
+  - Empty: a small court drawing with a teal ball, one sentence, and the action that fixes it.
+  - Loading: a bouncing teal ball.
+  - Error: a danger-outlined alert with an icon and Retry.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** draw structure with lines (2px boundary, 1.5px control, 1px divider) and keep every corner square.
-- **Do** keep teal to its six jobs and let floor green carry the color.
-- **Do** show real counts, fees, places and distances, in tabular numerals.
+- **Do** keep neutrals calm (faint teal hint) and spend teal on actions and selection.
+- **Do** write UI text in sentence case.
+- **Do** show real counts, fees, places and distances in tabular numerals.
 - **Do** pair every activity hue with its pictogram and label.
-- **Do** keep every graded feature in the top bar or on the page it belongs to, visible without hover.
-- **Do** give every WebGL moment a static fallback (reduced motion, no WebGL, or a failed lazy load) that looks intentional.
+- **Do** give every WebGL moment a static fallback.
 
 ### Don't:
-- **Don't** use rounded cards, shadows on resting panels, hard offset shadows, glassmorphism, gradient text or gradient blobs.
-- **Don't** put icon-in-a-tinted-square tiles on cards, or use emoji or Unicode glyphs (✓ ! ▲ →) as icons. Icons are SVG from `components/Icon.tsx` and `components/Pictogram.tsx`.
-- **Don't** use side-tab accents (a thick colored bar down one side of a card, toast or panel). State goes in the full border, a mark or a word.
-- **Don't** put court paint (red / yellow) on controls or text.
-- **Don't** add ambient WebGL to working screens (tables, forms, map, admin). The header band is the only exception, and it pauses offscreen.
-- **Don't** add kickers or eyebrows above headings, or write slogans in meta lines or empty states ("Discover your next adventure!"). Say what is there and what to do.
-- **Don't** invent data: no venue photos, ratings, popularity claims or Chinese venue names that are not in `data/processed.json`.
-- **Don't** use Inter, Space Grotesk, DM Sans, Fraunces or any serif display.
+- **Don't** fill bars, bands or grounds with teal or green.
+- **Don't** use uppercase or tracked-out labels.
+- **Don't** draw court lines behind working pages.
+- **Don't** use 2px outlines on panels.
+- **Don't** use side-tab accents, gradient text, glass, or icon-in-a-tinted-square tiles.
+- **Don't** use emoji or Unicode characters as icons. Icons are SVGs from `components/Icon.tsx` and `components/Pictogram.tsx`.
+- **Don't** invent data: no venue photos, ratings or popularity claims.
 
 ## Motion & Effects
 
-### Motion grammar
-- **Lines trace, balls bounce.** Those are the only two motion ideas in the system.
-  - *Trace*: the selection line (once per new selection) and the active tab underline (240ms color/border transition).
-  - *Bounce*: the like ball, the loading ball, the lucky-draw ball, and the login ball.
-- Easing: `--ease: cubic-bezier(.2,.7,.1,1)` for UI and `--ease-bounce: cubic-bezier(.3,1.5,.6,1)` for ball-derived things only (like squash, pin hover). That overshoot is the ball's physics, a deliberate exception to "no bounce easing"; never use it on panels or text. Durations: 120ms (press), 160–240ms (UI), 420ms (trace), and up to 1.8s for the big moments.
-- There are no scroll-reveal fades on content. Content is visible on first paint.
-- `prefers-reduced-motion: reduce` makes every trace instant, every ball static, and every WebGL scene a single still frame.
+- **Balls bounce and lines trace.**
+  - Trace: the selection line, drawn once per new selection.
+  - Bounce: the like ball, the loader, the lucky-draw ball and the login ball.
+- **Easing.** `--ease: cubic-bezier(.2,.7,.1,1)` for UI. `--ease-bounce` is only for things that behave like a ball.
+- **Durations.** 120ms for a press, 160–240ms for UI changes, 420ms for the trace.
+- **No scroll-reveal.** `prefers-reduced-motion` makes traces instant, balls static and scenes still.
 
 ### WebGL moments (lazy-loaded, code-split)
-| Moment | Library | What it does | Budget and fallback |
+| Moment | Library | What it does | Fallback |
 |---|---|---|---|
-| **Login scene** | `three` 0.187 | Low-angle camera over a PU hall floor. A procedural canvas texture paints the overlapping basketball, volleyball and badminton lines plus a faint floor grain. Three overhead spot pools stand in for hall lights. A ball drops in, bounces 3 times on an analytic damped bounce with a contact shadow, and rolls to rest on the centre circle. The pointer drives a 2° camera parallax. | One `WebGLRenderer`, DPR capped at 1.75, ~2k triangles, no post-processing. The loop pauses on `visibilitychange`, and the renderer and textures are disposed on unmount. Idle: once the ball rests, frames render only on pointer movement. Fallback: the 2D floor canvas plus a still CSS ball. |
-| **Lucky draw** | `pixi.js` 8 + `pixi-filters` 6 | Clicking *I'm feeling lucky* opens a court overlay: 10 zones on a 5×2 grid, one per venue, labelled with jersey number and short name, over the floor paint. A ball is served and bounces 3 times across random zones, each bounce spawning a `ShockwaveFilter` ripple and a teal ring, then lands in the drawn event's venue zone. The zone fills teal and, 650ms later, the result modal opens (chip, facts, Like/Book, *Serve again*, *Go to venue*). Skip on click or Esc. | The Pixi `Application` is created on first click and destroyed on close. The landing venue comes from the real `api.randomEvent()` result, which is fetched before the serve. Fallback: the modal opens directly with the event. |
-| **Header light** | raw WebGL fragment shader (`fx/headerFloor.ts`, no library) | A transparent overlay behind the court plate on user pages: six overhead hall-light streaks falling on the floor, a soft light pool easing toward the pointer, and fine floor grain. The court lines underneath come from the floor canvas. | Half resolution, capped at 30fps. Pauses offscreen (`IntersectionObserver`) and when the tab is hidden; reduced motion renders one still frame; `loseContext()` on unmount. Not used on admin routes. Fallback: the floor canvas alone. |
-
-### Library rules
-- `three`, `pixi.js` and `pixi-filters` are **devDependencies of `client/`**, bundled by esbuild. Each moment is a dynamic `import()` so it ships as its own chunk and never loads on table, form or admin routes.
-- No GSAP or other animation library for UI. CSS transitions and the effects' own tickers cover it.
+| Login scene | `three` | A green sports court (Neutral tone mapping so the court keeps its own green) with basketball, volleyball and badminton lines and spotlights. A teal ball drops in, bounces and rolls to rest, with gentle pointer parallax. It stops rendering once the ball rests. | A painted 2D floor and a still ball. |
+| Lucky draw | `pixi.js` + `pixi-filters` | A green court with 10 numbered venue zones. The ball is served, bounces with a ripple, and lands on the drawn event's venue, then the result dialog opens. | The dialog opens directly. |
 
 ## Accessibility
-
-- WCAG AA contrast is verified for every text token on floor and panel in both themes (minimum 4.5:1 for body, as measured above).
-- The focus ring is a 2px teal outline offset 2px. It is never removed, and it shows on the floor, on panels and over the map.
-- The canvas scenes are `aria-hidden`, and the login form works fully before and without the scene.
-- Pictogram + label + hue always appear together. Booked, full and few states also carry a word.
-- The skip link stays. Every view has exactly one `h1` (the display title).
+- Every text token meets WCAG AA contrast on page and surface in both themes. White on Day teal is 5.4:1.
+- The focus ring is always visible: a 2px teal outline, offset 2px.
+- Canvas scenes are `aria-hidden`, and the login form works without them.
+- Each view has one `h1`. The skip link stays.
 
 ## Implementation Map
-
-| Area | File(s) | Change |
-|---|---|---|
-| Tokens, base, components | `public/styles.css` | Rewrite: Arena/Day tokens, line tiers, components above. Keep the file header comment. |
-| Fonts | `public/fonts/*`, `client/build.mjs` | Copy the Barlow / Barlow Condensed woff2 files from `@fontsource` at build. Remove Google Fonts links from `index.html`. |
-| Floor | `client/src/fx/court.ts`, `components/FloorBackground.tsx` | Court geometry in metres and the fixed floor canvas (also the three.js and Pixi floor texture). |
-| Court plate | `components/Common.tsx` (`PageHeader`, `EmptyState`, `Spinner`, `Modal`) | Here-ball, h1, meta line, header light. |
-| Type ramp | `public/styles.css` `:root` | `--fs-*` tokens, see Typography. |
-| Activity codes | `client/src/utils/activity.ts`, `components/Pictogram.tsx` | Family mapping and 6 pictograms. |
-| Shell | `components/Layout.tsx` | New wordmark, tab underline, theme segmented control, admin row. |
-| Signature | `components/SelectionLine.tsx`, `views/LocationsView.tsx`, `components/LeafletMap.tsx` | Row↔pin overlay, ball pins. |
-| Fixtures list | `components/EventCard.tsx` → fixtures row, `views/EventsView.tsx`, `FavouritesView.tsx`, `BookingsView.tsx` | Date-grouped list. Ball like button. |
-| Effects | `client/src/fx/loginScene.ts` (three), `fx/luckyDraw.ts` (pixi), `fx/headerFloor.ts` (WebGL) | Lazy-loaded with fallbacks. |
-| Login | `views/LoginView.tsx` | Scene plus the standing panel. |
-| `<meta theme-color>` | `public/index.html` | `#22403a` dark / `#e7eeea` light. |
+| Area | File(s) |
+|---|---|
+| Tokens, base, components | `public/styles.css` |
+| Fonts | `public/fonts/*`, `client/build.mjs` |
+| Court geometry and scene colors | `client/src/fx/court.ts` (`themeFloorColors` reads `--scene-floor`) |
+| Floor canvas (scene fallback only) | `components/FloorBackground.tsx` |
+| Activity codes | `utils/activity.ts`, `components/Pictogram.tsx` |
+| Shell | `components/Layout.tsx` |
+| Page header, empty, loader, modal | `components/Common.tsx` |
+| Signature | `components/SelectionLine.tsx`, `views/LocationsView.tsx`, `components/LeafletMap.tsx` |
+| Event list | `components/EventCard.tsx` |
+| Effects | `fx/loginScene.ts`, `fx/luckyDraw.ts` (`fx/headerFloor.ts` is kept but switched off: on plain grounds it read as smudges) |

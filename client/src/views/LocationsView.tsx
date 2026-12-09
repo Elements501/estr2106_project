@@ -15,7 +15,7 @@ import { SelectionLine } from '../components/SelectionLine';
 import { VenueTable } from '../components/VenueTable';
 import { PICKED_POINT, useData } from '../state/data';
 import { useToast } from '../state/toast';
-import { formatKm, plural } from '../utils/format';
+import { districtName, formatKm, plural } from '../utils/format';
 
 export default function LocationsView() {
   const { filtered, loading, error, venues, reload, ref, setRef, filters, resetFilters, jersey, picking } = useData();
@@ -37,7 +37,7 @@ export default function LocationsView() {
         lat: v.latitude,
         lng: v.longitude,
         title: v.name,
-        subtitle: `${v.district} · ${plural(v.eventCount, 'event')} · ${formatKm(v.distance)}`,
+        subtitle: `${districtName(v.district)} · ${plural(v.eventCount, 'event')} · ${formatKm(v.distance)}`,
         count: v.eventCount,
         num: jersey.get(v.id),
         href: `/locations/${v.id}`,
@@ -61,7 +61,16 @@ export default function LocationsView() {
     <div className="page">
       <PageHeader
         title="Venues"
-        meta={venues.length ? `${venues.length} venues · ${totalEvents} programmes · ${districtCount} districts` : undefined}
+        icon="building"
+        meta={
+          venues.length
+            ? [
+                { icon: 'building', text: `${venues.length} venues` },
+                { icon: 'layers', text: `${totalEvents} programmes` },
+                { icon: 'pin', text: `${districtCount} districts` },
+              ]
+            : undefined
+        }
         actions={<LastUpdated />}
       >
         LCSD sports centres. Press a number to find the venue on the map, or open a venue for its programmes and comments.

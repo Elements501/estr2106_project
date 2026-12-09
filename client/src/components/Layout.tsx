@@ -20,19 +20,19 @@ import { FeedbackDialog } from './FeedbackDialog';
 import { api } from '../api';
 
 const USER_LINKS = [
-  { to: '/locations', label: 'Venues' },
-  { to: '/map', label: 'Map' },
-  { to: '/events', label: 'Events' },
-  { to: '/favourites', label: 'Favourites' },
-  { to: '/bookings', label: 'My bookings' },
+  { to: '/locations', label: 'Venues', icon: 'building' as const },
+  { to: '/map', label: 'Map', icon: 'map' as const },
+  { to: '/events', label: 'Events', icon: 'calendar' as const },
+  { to: '/favourites', label: 'Favourites', icon: 'star' as const },
+  { to: '/bookings', label: 'My bookings', icon: 'ticket' as const },
 ];
 
 const ADMIN_LINKS = [
-  { to: '/admin', label: 'Overview', exact: true },
-  { to: '/admin/events', label: 'Events' },
-  { to: '/admin/locations', label: 'Venues' },
-  { to: '/admin/users', label: 'Users' },
-  { to: '/admin/feedback', label: 'Feedback', badge: true },
+  { to: '/admin', label: 'Overview', icon: 'home' as const, exact: true },
+  { to: '/admin/events', label: 'Events', icon: 'calendar' as const },
+  { to: '/admin/locations', label: 'Venues', icon: 'building' as const },
+  { to: '/admin/users', label: 'Users', icon: 'users' as const },
+  { to: '/admin/feedback', label: 'Feedback', icon: 'message' as const, badge: true },
 ];
 
 /** Number of new feedback messages, for the admin menu badge. Refreshed on navigation, every minute and after inbox changes. */
@@ -58,10 +58,10 @@ function useNewFeedbackCount(enabled: boolean, path: string) {
   return count;
 }
 
-const MODES: { mode: ThemeMode; label: string }[] = [
-  { mode: 'system', label: 'Auto' },
-  { mode: 'dark', label: 'Dark' },
-  { mode: 'light', label: 'Light' },
+const MODES: { mode: ThemeMode; label: string; icon: 'monitor' | 'moon' | 'sun' }[] = [
+  { mode: 'system', label: 'Auto', icon: 'monitor' },
+  { mode: 'dark', label: 'Dark', icon: 'moon' },
+  { mode: 'light', label: 'Light', icon: 'sun' },
 ];
 
 /** Theme switch (extra feature): Auto follows the system, Dark / Light override it. */
@@ -71,6 +71,7 @@ export function ThemeToggle() {
     <div className="theme-switch" role="radiogroup" aria-label="Colour theme">
       {MODES.map((m) => (
         <button key={m.mode} type="button" role="radio" aria-checked={mode === m.mode} className={mode === m.mode ? 'on' : ''} onClick={() => setMode(m.mode)}>
+          <Icon name={m.icon} size={13} />
           {m.label}
         </button>
       ))}
@@ -115,6 +116,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const adminLinks = (className: string) =>
     ADMIN_LINKS.map((l) => (
       <NavLink key={l.to} to={l.to} exact={l.exact} className={className}>
+        <Icon name={l.icon} size={16} />
         {l.label}
         {l.badge && newFeedback > 0 && (
           <span className="nav-badge" aria-label={`${newFeedback} new`}>
@@ -149,6 +151,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <>
                 {USER_LINKS.map((l) => (
                   <NavLink key={l.to} to={l.to} className="tab">
+                    <Icon name={l.icon} size={17} />
                     {l.label}
                   </NavLink>
                 ))}

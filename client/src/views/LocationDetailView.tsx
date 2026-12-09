@@ -22,7 +22,7 @@ import { WeatherBox } from '../components/WeatherBox';
 import { useAuth } from '../state/auth';
 import { useData } from '../state/data';
 import type { EventItem, Venue, VenueRating } from '../types';
-import { formatKm, plural } from '../utils/format';
+import { districtName, formatKm, plural } from '../utils/format';
 
 type SortMode = 'date' | 'likes' | 'title';
 
@@ -106,7 +106,11 @@ export default function LocationDetailView({ id }: { id: string }) {
             {venue.name}
           </>
         }
-        meta={`${venue.district} · ${plural(events.length, 'programme')} · ${formatKm(dist)} from ${ref.label}`}
+        meta={[
+          { icon: 'pin', text: districtName(venue.district) },
+          { icon: 'layers', text: plural(events.length, 'programme') },
+          { icon: 'ruler', text: `${formatKm(dist)} from ${ref.label}` },
+        ]}
         actions={<FavButton id={venue.id} isFavourite={isFavourite} />}
       >
         {venue.rating !== null && venue.ratingCount > 0 ? (
@@ -122,41 +126,41 @@ export default function LocationDetailView({ id }: { id: string }) {
         <div className="detail-main">
           <section className="panel details-panel" aria-labelledby="details-h">
             <h2 id="details-h" className="panel-title">
-              Location details
+              <Icon name="building" /> Location details
             </h2>
             <dl className="facts facts-wide">
               <div>
-                <dt>District</dt>
-                <dd>{venue.district}</dd>
+                <dt className="ico-label"><Icon name="pin" size={14} />District</dt>
+                <dd>{districtName(venue.district)}</dd>
               </div>
               {venue.address && (
                 <div className="span-2">
-                  <dt>Address</dt>
+                  <dt className="ico-label"><Icon name="home" size={14} />Address</dt>
                   <dd>{venue.address}</dd>
                 </div>
               )}
               {venue.phone && (
                 <div>
-                  <dt>Phone</dt>
+                  <dt className="ico-label"><Icon name="info" size={14} />Phone</dt>
                   <dd>
                     <a href={`tel:${venue.phone.replace(/\s/g, '')}`}>{venue.phone}</a>
                   </dd>
                 </div>
               )}
               <div>
-                <dt>Coordinates</dt>
+                <dt className="ico-label"><Icon name="locate" size={14} />Coordinates</dt>
                 <dd className="mono">
                   {venue.latitude.toFixed(5)}, {venue.longitude.toFixed(5)}
                 </dd>
               </div>
               <div>
-                <dt>Distance</dt>
+                <dt className="ico-label"><Icon name="ruler" size={14} />Distance</dt>
                 <dd>
                   {formatKm(dist)} from {ref.label}
                 </dd>
               </div>
               <div>
-                <dt>Programmes</dt>
+                <dt className="ico-label"><Icon name="layers" size={14} />Programmes</dt>
                 <dd>{events.length}</dd>
               </div>
             </dl>
@@ -173,7 +177,7 @@ export default function LocationDetailView({ id }: { id: string }) {
           <section className="events-section" aria-labelledby="events-h">
             <div className="section-head">
               <h2 id="events-h" className="section-title">
-                Programmes here <span className="section-count">{shown.length}</span>
+                <Icon name="calendar" /> Programmes here <span className="section-count">{shown.length}</span>
               </h2>
               <div className="section-tools">
                 <label className="field field-search field-sm">
@@ -182,7 +186,7 @@ export default function LocationDetailView({ id }: { id: string }) {
                   <input type="search" placeholder="Filter programmes…" value={q} onChange={(e) => setQ(e.target.value)} />
                 </label>
                 <label className="field field-sm">
-                  <span className="field-label">Sort</span>
+                  <span className="field-label ico-label"><Icon name="sort" size={14} />Sort</span>
                   <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
                     <option value="date">Date</option>
                     <option value="likes">Most liked</option>
@@ -202,7 +206,7 @@ export default function LocationDetailView({ id }: { id: string }) {
         <aside className="detail-side">
           <section className="map-panel" aria-label="Location map">
             <LeafletMap
-              markers={[{ id: venue.id, lat: venue.latitude, lng: venue.longitude, title: venue.name, subtitle: venue.district, count: events.length, num }]}
+              markers={[{ id: venue.id, lat: venue.latitude, lng: venue.longitude, title: venue.name, subtitle: districtName(venue.district), count: events.length, num }]}
               height={320}
               zoom={16}
               label={`Map of ${venue.name}`}
