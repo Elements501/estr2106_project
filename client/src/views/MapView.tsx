@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * User action 2: all locations on a map, each linking to its single-location view.
  * Uses the same filters as the table view. Beside the map, the "On the map" list:
@@ -99,7 +99,7 @@ export default function MapView() {
                     <div className="map-card-main">
                       <strong>{card.name}</strong>
                       <span>
-                        {card.district} · {formatKm(card.distance)} from {ref.label} · {plural(card.eventCount, 'programme')}
+                        {districtName(card.district)} · {formatKm(card.distance)} from {ref.label} · {plural(card.eventCount, 'programme')}
                       </span>
                     </div>
                     <a className="btn btn-primary btn-sm" href={`/locations/${card.id}`}>

@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * Admin: CRUD location data (name, district, latitude/longitude, address, phone).
  * The table and the edit form sit side by side. Deleting a venue also deletes its

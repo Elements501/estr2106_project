@@ -1,0 +1,212 @@
+% CSCI2720/ESTR2106 Course Project Report - CourtSide HK
+% Build (from this folder):  latexmk -pdf report.tex
+% Screenshots: save them in screenshots/ with the file names shown in the placeholders;
+% they replace the placeholders automatically on the next build.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage[a4paper,margin=2.54cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{soul}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}  % left-aligned table text, no stretched gaps
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}  % lets lines with long code words spread instead of overflowing
+\setlist{itemsep=1pt,topsep=2pt}
+\sethlcolor{yellow}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ph}[1]{\hl{[#1]}}             % placeholder for the group to fill in
+\newcommand{\tablefont}{\small\setstretch{1.05}}
+
+% \shot{file}{height}{what to capture}: the screenshot if screenshots/<file> exists,
+% otherwise a dashed placeholder box of the same height (so the page count stays honest)
+\newcommand{\shot}[3]{%
+  \IfFileExists{screenshots/#1}%
+    {\includegraphics[width=\linewidth,height=#2,keepaspectratio]{screenshots/#1}}%
+    {\fcolorbox{gray}{gray!8}{\parbox[c][#2][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering
+      \hl{[Insert screenshot: #3]}\\[2pt]{\small save it as \code{report/screenshots/}\texttt{#1}}}}}}
+
+\hypersetup{pdftitle={CourtSide HK - Course Project Report}}
+
+\begin{document}
+
+\begin{center}
+  {\large CSCI2720/ESTR2106 Building Web Applications}\\[2pt]
+  {\LARGE\bfseries Course Project Report: CourtSide HK}\\[4pt]
+  Group 20\\
+  {\small IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162),\\ SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)}
+\end{center}
+
+\section{Abstract}
+CourtSide HK is a single page application for exploring ten LCSD sports centres and their 747 recreation and sports programmes.
+We pre-process the LCSD activity feed and the Sports Centres GeoJSON into MongoDB and serve them through a Node.js and Express API to a React and TypeScript client.
+Users can sort and filter venues by keyword, district and distance, see them on a map, comment with star ratings, keep favourites, and like and book programmes.
+Admins can create, read, update and delete events, venues and users.
+Every view has its own URL and works with the Back button.
+
+\begin{figure}[H]
+  \centering
+  \shot{venues.png}{6.5cm}{the Venues page with the table, filters and map}
+  \caption{The Venues page: sortable table, filters and the linked map.}
+\end{figure}
+
+\section{Video Link}
+\textbf{Video:} \ph{paste the YouTube or CUHK OneDrive link here}
+
+The video is one take with no editing and plays without signing in. It first scrolls through all the source code (\code{server/}, \code{scripts/}, \code{client/src/}), then shows every feature in this order: logging in as a user, the venue table and its sorting, the filters, the map, a single venue with its comments, favourites, events with likes and bookings, the lucky draw, weather, feedback, the theme switch and the phone layout, then logging in as admin for event, user and venue CRUD, the attendee lists and the feedback inbox.
+
+\section{Methodologies}
+
+\subsection{Files submitted}
+The zip file \code{GROUP_20.zip} holds the following. \code{node_modules/} is left out; \code{package.json} and \code{package-lock.json} are kept. Every code file starts with a comment giving our group number, names and student IDs.
+
+{\tablefont
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}L@{}}
+\toprule
+\textbf{Path} & \textbf{Contents}\\
+\midrule
+\code{readme.txt} & How to open the website, demo accounts, and the academic honesty declaration.\\
+\code{package.json}, \code{package-lock.json} & Server dependencies (Express~\cite{express}, Mongoose~\cite{mongoose}) and the npm scripts \code{start}, \code{import}, \code{setup}.\\
+\code{server/server.js}, \code{server/app.js} & Entry point; Express app with security headers, JSON API, static files and the SPA fallback.\\
+\code{server/models/index.js} & Mongoose schemas for all eight collections (Section~\ref{sec:schema}).\\
+\code{server/routes/} & \code{auth.js}: login and logout; \code{user.js}: user actions; \code{admin.js}: admin CRUD, attendee lists, feedback inbox, overview statistics.\\
+\code{server/middleware/auth.js} & Reads the session cookie on every request; \code{requireAuth} and \code{requireAdmin} guards.\\
+\code{server/utils/} & Input validation (\code{http.js}), password hashing and signed tokens (\code{security.js}), JSON shapes and booking rules (\code{serialize.js}), HKO weather (\code{weather.js}).\\
+\code{scripts/preprocess.js}, \code{scripts/lib/dataset.js} & Turn the two raw government files into \code{data/processed.json} (Section~\ref{sec:pre}).\\
+\code{scripts/import.js} & Loads \code{processed.json} into MongoDB and creates the demo accounts.\\
+\code{data/} & \code{processed.json} (the pre-processed data) and \code{venues.config.json} (our ten hand-picked venues).\\
+\code{client/src/} & React~\cite{react} + TypeScript source: router, views, components, state, visual effects.\\
+\code{client/build.mjs} & esbuild~\cite{esbuild} script that bundles \code{client/src} into \code{public/app} with code splitting.\\
+\code{public/} & \code{index.html}, \code{styles.css}, the Barlow fonts~\cite{barlow}, and the built client in \code{public/app} (already built).\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Pre-processing of the datasets}\label{sec:pre}
+Figure~\ref{fig:arch} shows the data flow. Pre-processing of the LCSD programmes feed~\cite{lcsdprog} runs once, before the web app starts; the app never calls the government API.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_arch.png}
+  \caption{Data pipeline (top) and runtime architecture (bottom).}\label{fig:arch}
+\end{figure}
+
+\textbf{Picking the venues.} \code{npm run venues:list} prints every venue that matches the GeoJSON, has coordinates and hosts at least 3 activities. From this list we picked 10 venues, one per district, and stored their names in \code{data/venues.config.json}. Each of them hosts between 65 and 100 activities, 747 in total.
+
+\textbf{Venue matching.} As the specification asks, each activity's \code{EN_VENUE} is matched with \code{NameEN} in the Sports Centres GeoJSON~\cite{lcsdsc}. Both names go through \code{normName()}, which lower-cases them, turns ``\&'' into ``and'' and removes spaces and punctuation, so small formatting differences do not break a match. Latitude and longitude come from the GeoJSON. If a file stores HK1980 Grid coordinates instead of degrees, \code{hk80ToWgs84()} converts them with the Lands Department's published formulae~\cite{hk80}. Activities are de-duplicated by \code{ACTIVITY_NO}.
+
+\textbf{Description handling.} When \code{EN_NOTES} has text, it is used as the description. For the 106 activities where it is empty, \code{buildDescription()} writes a short summary only from fields the record has: activity type, target group, age range, fee and schedule, for example ``Table-tennis activity for Persons with Intellectual Impairment. Age 10-16. Free of charge. Schedule: \ldots''. A missing field is left out, never guessed. These events are flagged \code{descriptionGenerated} and the page marks them ``(summary)''. Since the feed has no presenter field, every event's presenter is ``Leisure and Cultural Services Department''.
+
+\textbf{Caching.} \code{npm run import} writes the processed records into MongoDB, which acts as the cache: every page reads from it. The import time is stored in a \code{Meta} document, and every admin write updates \code{Meta.lastUpdated}; the footer and page headers show this ``last updated'' time. In the browser, the venue list is loaded once per login and kept in a React context, so moving between views does not refetch it. HKO weather is cached on the server for 10 minutes, and the built JavaScript chunks are served with long-lived cache headers because their file names contain a content hash.
+
+\subsection{Extra features}
+The basic requirements are all met. On top of them we built the following, well above the three that ESTR2106 groups need:
+\begin{enumerate}
+  \item \textbf{Light/dark theme} that follows the system setting live, with an Auto / Dark / Light switch remembered in \code{localStorage}. The theme is applied before first paint, so the page never flashes the wrong colours.
+  \item \textbf{Adaptive layout} for phones, tablets and desktops: the navigation collapses into a menu, a bottom tab bar appears on upright phones, and tables reflow to one column.
+  \item \textbf{Like button} on every event, with a count visible to all users. The update is optimistic and rolls back if the server refuses.
+  \item \textbf{Event booking system.} A form takes full name, phone and 1--3 people. Places are counted against the programme's quota, and the admin can turn booking off or set when it opens and closes. Users see their bookings under ``My bookings''; admins see each event's attendee list. When an admin deletes a booked event or venue, the affected users get a notice.
+  \item \textbf{Star ratings} (1--5) attached to comments. Each venue shows its average and a breakdown, and the venue table can be sorted by rating.
+  \item \textbf{``I'm feeling lucky''} random event picker, animated as a ball served across a court of the ten venues (PixiJS~\cite{pixi}), plus an events browser with search, venue, type and free-only filters.
+  \item \textbf{Distance origin.} Distances are measured from CUHK by default, from the user's GPS position, or from any point picked on the map. The ``within $x$ km'' circle is drawn on the map, which uses Leaflet~\cite{leaflet} with OpenStreetMap tiles~\cite{osm}.
+  \item \textbf{Current weather} at the Hong Kong Observatory station nearest to each venue~\cite{hko}, with any warnings in force. The box is hidden if HKO cannot be reached.
+  \item \textbf{Feedback to the admin} (topic, message, optional venue), with an admin inbox, status (new, read, resolved), replies, a new-message badge and an admin overview page.
+  \item \textbf{Security:} scrypt-hashed passwords with a per-user salt, an HMAC-signed session in an httpOnly, SameSite=Strict cookie, login rate limiting (5 failures per 10 minutes), role checks on every admin route, and server-side validation of every input.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \shot{booking.png}{5.5cm}{booking dialog or My bookings page, and the dark theme on a phone}
+  \caption{Booking form and the adaptive dark layout.}
+\end{figure}
+
+\subsection{Important algorithms, functions and components}
+\begin{itemize}
+  \item \textbf{Client-side router} (\code{client/src/router.tsx}). One document-level click handler catches every click on an internal link, including links inside Leaflet popups, and calls \code{history.pushState}. A \code{popstate} listener handles Back and Forward. On the server, any path that is not a file returns \code{index.html}, so every view can be opened or refreshed by its URL.
+  \item \textbf{Filtering and sorting} (\code{state/data.tsx}). Keyword, district, distance and sort settings live in one React context shared by the table and the map. A \code{useMemo} recomputes the filtered list whenever they change, so both views update instantly without a page refresh. Distances use the haversine formula.
+  \item \textbf{Booking rules} (\code{server/utils/serialize.js}). \code{bookingState()} returns off, closed, not-open, full or open from the event's dates, its booking window and the places taken. After saving a booking, the server counts the places again; if two users took the last places at the same moment, the later booking is removed and that user is told. A unique index on (event, user) prevents double bookings.
+  \item \textbf{Sessions} (\code{server/utils/security.js}). The token is \code{base64url(payload)} plus its HMAC-SHA256 signature, compared in constant time. The user is reloaded from MongoDB on every request, so deleting a user or changing a role takes effect at once.
+  \item \textbf{Delete cascades} (\code{server/routes/admin.js}). Deleting a venue removes its events, bookings and comments and pulls it from every user's favourites; before the admin confirms, \code{/impact} reports how much will be removed. Deleting a user removes their comments, bookings, likes and feedback.
+  \item \textbf{Lazy loading.} Every view is a \code{React.lazy} chunk, and the three.js login scene and PixiJS lucky draw load only when shown, so the first page loads less JavaScript.
+\end{itemize}
+
+\subsection{Data schemas and models}\label{sec:schema}
+We use Mongoose~\cite{mongoose} on MongoDB~\cite{mongodb} with eight collections (Figure~\ref{fig:schema}). A location keeps at least its name, district, latitude and longitude, as required. Events reference their venue. Counts that change often (events per venue, likes, places booked, average rating) are computed by aggregation at request time instead of being stored, so they stay correct after any admin change.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_schema.png}
+  \caption{MongoDB collections. An arrow or a ``\code{-> X}'' field is a reference to collection X.}\label{fig:schema}
+\end{figure}
+
+\subsection{ESTR2106 contents applied}
+{\tablefont
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}L@{}}
+\toprule
+\textbf{Content} & \textbf{Where it is used}\\
+\midrule
+TypeScript & The whole client (\code{client/src}), with shared types in \code{types.ts}; checked with \code{tsc --noEmit}.\\
+Functional components and states & Every view is a function component using \code{useState}, \code{useEffect}, \code{useMemo} and \code{useCallback}; shared state lives in React contexts (\code{useAuth()}, \code{useData()}).\\
+Lazy loading & \code{React.lazy} + \code{Suspense} per route (\code{App.tsx}), and dynamic \code{import()} of the three.js~\cite{three} and PixiJS~\cite{pixi} effects, so each view's code is downloaded only when it is opened.\\
+\ph{add any other ESTR2106 lecture topics you used} & \\
+\bottomrule
+\end{tabularx}}
+
+\section{References}
+{\renewcommand{\section}[2]{}% the bibliography's own unnumbered heading is replaced by the numbered one above
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0pt}
+{\small\setstretch{1.05}
+\bibitem{express} OpenJS Foundation, ``Express,'' version 4. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://expressjs.com}
+\bibitem{mongoose} Automattic, ``Mongoose.'' Accessed: Dec. 10, 2026. [Online]. Available: \url{https://mongoosejs.com}
+\bibitem{react} Meta Platforms, Inc., ``React,'' version 19. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://react.dev}
+\bibitem{esbuild} E. Wallace, ``esbuild.'' Accessed: Dec. 10, 2026. [Online]. Available: \url{https://esbuild.github.io}
+\bibitem{barlow} J. Tribby, ``Barlow,'' Google Fonts, SIL Open Font License. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://fonts.google.com/specimen/Barlow}
+\bibitem{lcsdprog} Leisure and Cultural Services Department, ``Community Recreation and Sports Programmes,'' DATA.GOV.HK. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://data.gov.hk/en-data/dataset/hk-lcsd-prog-smartplay-prog}
+\bibitem{lcsdsc} Leisure and Cultural Services Department, ``Sports Centres,'' DATA.GOV.HK. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://data.gov.hk/en-data/dataset/hk-lcsd-csdi-sports-centres}
+\bibitem{hk80} Survey and Mapping Office, Lands Department, ``Explanatory notes on geodetic datums in Hong Kong,'' Hong Kong SAR Government. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://www.geodetic.gov.hk/common/data/pdf/explanatorynotes.pdf}
+\bibitem{pixi} PixiJS contributors, ``PixiJS,'' version 8. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://pixijs.com}
+\bibitem{leaflet} V. Agafonkin \emph{et al.}, ``Leaflet,'' version 1.9.4. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://leafletjs.com}
+\bibitem{osm} OpenStreetMap contributors, ``OpenStreetMap.'' Accessed: Dec. 10, 2026. [Online]. Available: \url{https://www.openstreetmap.org}
+\bibitem{hko} Hong Kong Observatory, ``HKO Open Data API Documentation (Current Weather Report).'' Accessed: Dec. 10, 2026. [Online]. Available: \url{https://data.weather.gov.hk/weatherAPI/doc/HKO_Open_Data_API_Documentation.pdf}
+\bibitem{mongodb} MongoDB, Inc., ``MongoDB Community Server,'' version 8.0. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://www.mongodb.com}
+\bibitem{three} three.js authors, ``three.js.'' Accessed: Dec. 10, 2026. [Online]. Available: \url{https://threejs.org}
+}
+\end{thebibliography}}
+
+\clearpage
+\section{Appendix}
+
+\subsection*{A. Workload distribution}
+{\tablefont
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}L@{}}
+\toprule
+\textbf{Member} & \textbf{Work done}\\
+\midrule
+IAMSIRIBUL Natchavadee (1155253453) & \ph{e.g. data pre-processing and import scripts; database schemas}\\
+PUN Hou Hin (1155244162) & \ph{e.g. server API, login and security}\\
+SRIROTH Poonyapat (1155205059) & \ph{e.g. venue table, filters, map, single-venue view}\\
+WATANALAORSOMBUN Pitchapa (1155206231) & \ph{e.g. admin views, booking, report and video}\\
+\bottomrule
+\end{tabularx}}
+
+\subsection*{B. Running the project}
+With MongoDB running on the default port, run \code{npm install}, then \code{npm run import}, then \code{npm start}, and open \url{http://localhost:3000}. Demo accounts: user \code{user1} / \code{user123}, admin \code{admin} / \code{admin123} (choose the Admin tab). The client is already built; the \code{client} folder only needs installing to rebuild it.
+
+\subsection*{C. Use of AI tools}
+\ph{Declare any use of AI tools here, as required by the course and University policy. Keep it consistent with readme.txt.}
+
+\end{document}

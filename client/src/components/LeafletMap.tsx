@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * React wrapper around Leaflet + OpenStreetMap tiles (free, no API key).
  * Leaflet itself is loaded by index.html as the global `L`.
@@ -117,6 +117,10 @@ export function LeafletMap({
     m.getContainer().querySelector('.leaflet-control-zoom')?.addEventListener('click', moved);
     return () => {
       ro.disconnect();
+      // Leaflet finishes a zoom animation on a 250 ms timer that remove() does not cancel;
+      // leaving the page mid-zoom would then throw "_leaflet_pos of undefined". Make it a no-op.
+      m._onZoomTransitionEnd = () => {};
+      m.stop();
       m.remove();
       map.current = null;
     };
@@ -197,12 +201,13 @@ export function LeafletMap({
     }
 
     fitRef.current = () => {
-      if (bounds.length === 1) m.setView(bounds[0], Math.max(zoom, 15));
+      // automatic framing is not animated: nothing to watch, and no animation left running if the user leaves at once
+      if (bounds.length === 1) m.setView(bounds[0], Math.max(zoom, 15), { animate: false });
       else if (bounds.length > 1) {
         // frame the pins inside the part of the map that is on screen (a sticky pane can start below the fold's top)
         const rect = el.current?.getBoundingClientRect();
         const hidden = rect && rect.top < window.innerHeight * 0.6 ? Math.max(0, Math.min(rect.height - 240, rect.bottom - window.innerHeight)) : 0;
-        m.fitBounds(bounds, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + hidden], maxZoom: 15 });
+        m.fitBounds(bounds, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + hidden], maxZoom: 15, animate: false });
       }
     };
     // re-frame only when a different set of pins is shown (not when e.g. only distances change)

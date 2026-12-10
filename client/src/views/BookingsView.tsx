@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * Extra features: the user's bookings (upcoming and past, with cancel), notices about
  * bookings the admin cancelled, and the feedback the user sent to the admin with its
@@ -16,13 +16,7 @@ import { ActivityChip } from '../components/Pictogram';
 import { useQueryParam, useRouter } from '../router';
 import { useToast } from '../state/toast';
 import type { Booking, FeedbackItem, Notice } from '../types';
-import { eventDates, eventFee, formatDateTime, plural } from '../utils/format';
-
-/** today as YYYY-MM-DD in local time */
-const todayYmd = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+import { eventDates, eventFee, formatDateTime, hasEnded, plural } from '../utils/format';
 
 const STATUS_WORD: Record<FeedbackItem['status'], string> = { new: 'Not read yet', read: 'Read', resolved: 'Resolved' };
 
@@ -96,12 +90,9 @@ export default function BookingsView() {
   }, []);
 
   const { upcoming, past } = useMemo(() => {
-    const today = todayYmd();
     const all = list || [];
-    const isPast = (b: Booking) => {
-      const last = b.event.endDate || b.event.startDate;
-      return !!last && last < today;
-    };
+    // same rule as the server and the rest of the app: ended before today in Hong Kong
+    const isPast = (b: Booking) => hasEnded(b.event);
     const byDate = (a: Booking, b: Booking) => `${a.event.startDate}${a.event.startTime}`.localeCompare(`${b.event.startDate}${b.event.startTime}`);
     return { upcoming: all.filter((b) => !isPast(b)).sort(byDate), past: all.filter(isPast).sort(byDate).reverse() };
   }, [list]);

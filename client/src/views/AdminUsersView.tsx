@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * Admin action 2: CRUD user data (username and password). Passwords are hashed on the
  * server and never sent back. New users are added above the table; renaming a user or
@@ -126,7 +126,7 @@ function EditRow({ user, mode, onSaved, onCancel }: { user: AdminUser; mode: 're
 }
 
 export default function AdminUsersView() {
-  const { user: me } = useAuth();
+  const { user: me, refresh: refreshMe } = useAuth();
   const { reloadMeta } = useData();
   const toast = useToast();
   const [users, setUsers] = useState<AdminUser[] | null>(null);
@@ -149,6 +149,8 @@ export default function AdminUsersView() {
     });
     setEditing(null);
     reloadMeta();
+    // renamed my own account: the name in the top-right corner must follow
+    if (u.id === me?.id) refreshMe();
   };
 
   const confirmDelete = async () => {

@@ -4,8 +4,8 @@
 
 CourtSide HK is an explorer for LCSD sports venues and activities, built as a Single Page Application.
 
-- **Group:** Group [GROUP_NO]
-- **Members:** [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+- **Group:** Group 20
+- **Members:** IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
 
 ---
 
@@ -139,5 +139,5 @@ We declare that the assignment here submitted is original except for source mate
 
 [DECLARE HERE ANY USE OF AI TOOLS, AS REQUIRED BY THE COURSE / UNIVERSITY POLICY]
 
-**Signed:** [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+**Signed:** IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
 **Date:** [DATE]

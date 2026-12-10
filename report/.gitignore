@@ -1,0 +1,7 @@
+# LaTeX build files (rebuild with: bash build.sh)
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz

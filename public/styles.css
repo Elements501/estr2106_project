@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * Hand-written stylesheet. Design tokens are CSS custom properties, switched by
  * [data-theme="light" | "dark"] on <html> (extra feature: theme). Layout adapts from
@@ -881,13 +881,8 @@ textarea { height: auto; }
 @media (max-width: 1280px) { .venue-table .th-icon { display: none; } }
 /* ------------------------------------------------------------------ responsive */
 @media (max-width: 1280px) {
-  .nav { gap: 18px; }
-  .feedback-btn span { display: none; }
-  .feedback-btn { width: 32px; padding: 0; }
   .hide-md { display: none; }
   .admin-split { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); }
-  .topbar-inner { gap: 22px; }
-  .user-name { display: none; }
   .roster-row { grid-template-columns: 48px minmax(0, 1fr) 130px 150px 96px auto; }
   .roster-district { display: none; }
 }
@@ -915,10 +910,27 @@ textarea { height: auto; }
 }
 @media (max-width: 960px) {
   .topbar-inner { gap: 16px; }
-  .icon-btn.menu-btn { display: inline-grid; }
-  .topbar-right > .theme-switch { display: none; }
   .logout-btn span { display: none; }
   .logout-btn { width: 36px; padding: 0; }
+  .roster-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .roster-stat, .roster-rating { display: none; }
+  .admin-side { display: none; }
+}
+/* Top bar: the full row of tabs plus the right-side controls needs about 1470px.
+   Up to 1480px the spacing tightens (all labels stay); at 1350px and below the tabs move into the menu. */
+@media (max-width: 1480px) {
+  .topbar-inner { gap: 18px; }
+  .nav { gap: 2px; }
+  .nav > .tab { padding: 8px 10px; }
+  .topbar-right { gap: 10px; }
+  .topbar-right .theme-switch button { padding: 5px 8px; }
+  .user-chip .role-tag { display: none; } /* the Admin tab already shows the role */
+  .admin-badge { margin-left: 0; } /* its -18px pull assumes the wide 36px gap */
+}
+@media (max-width: 1350px) {
+  .icon-btn.menu-btn { display: inline-grid; }
+  .topbar-right { margin-left: auto; } /* nav is hidden, so push the controls to the right edge */
+  .topbar-right > .theme-switch { display: none; }
   .nav { display: none; position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: 0; flex-direction: column; gap: 0; padding: 12px var(--gutter) 24px; background: var(--runoff); border-top: 1px solid var(--line-soft); overflow: auto; }
   .nav.open { display: flex; }
   .nav > .tab, .nav .tab { height: 56px; border-radius: 0; border-bottom: 1px solid var(--line-soft); padding: 0 14px; font-size: var(--fs-xl); margin: 0; align-self: stretch; }
@@ -926,12 +938,10 @@ textarea { height: auto; }
   .nav-admin-mobile { display: grid; margin-top: 18px; }
   .nav-group-label { font-weight: 600; color: var(--muted); padding: 6px 12px; }
   .nav-mobile-foot { display: block; padding-top: 18px; }
-  .roster-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
-  .roster-stat, .roster-rating { display: none; }
   .feedback-btn { display: none; }
   .only-menu { display: flex; }
   .admin-badge { margin-left: 0; }
-  .admin-side { display: none; }
+  .user-chip .role-tag { display: inline-flex; }
 }
 @media (max-width: 700px) {
   :root { --gutter: 18px; }

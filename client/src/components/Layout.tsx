@@ -1,7 +1,7 @@
 /*
  * CSCI2720/ESTR2106 Course Project - CourtSide HK
- * @group   Group [GROUP_NO]
- * @members [FULL NAME 1 (SID 1)], [FULL NAME 2 (SID 2)], [FULL NAME 3 (SID 3)], [FULL NAME 4 (SID 4)]
+ * @group   Group 20
+ * @members IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
  *
  * App shell: header with navigation, theme switch, and the logged-in username with a
  * logout button in the top-right corner. On narrow screens the navigation collapses
@@ -70,9 +70,9 @@ export function ThemeToggle() {
   return (
     <div className="theme-switch" role="radiogroup" aria-label="Colour theme">
       {MODES.map((m) => (
-        <button key={m.mode} type="button" role="radio" aria-checked={mode === m.mode} className={mode === m.mode ? 'on' : ''} onClick={() => setMode(m.mode)}>
+        <button key={m.mode} type="button" role="radio" aria-checked={mode === m.mode} className={mode === m.mode ? 'on' : ''} onClick={() => setMode(m.mode)} aria-label={m.label} title={m.label}>
           <Icon name={m.icon} size={13} />
-          {m.label}
+          <span className="theme-label">{m.label}</span>
         </button>
       ))}
     </div>
