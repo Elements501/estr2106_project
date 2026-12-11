@@ -57,7 +57,9 @@ and of the disciplinary guidelines and procedures applicable to breaches of such
 policy and regulations, as contained in the website
 http://www.cuhk.edu.hk/policy/academichonesty/
 
-[DECLARE HERE ANY USE OF AI TOOLS, AS REQUIRED BY THE COURSE / UNIVERSITY POLICY]
+Use of AI tools: We used Claude Code (Anthropic) to help write and debug code,
+design the user interface and draft the report. All members reviewed, tested
+and edited its output, and we take full responsibility for the submitted work.
 
 Signed: IAMSIRIBUL Natchavadee (1155253453), PUN Hou Hin (1155244162), SRIROTH Poonyapat (1155205059), WATANALAORSOMBUN Pitchapa (1155206231)
-Date:   [DATE]
+Date:   11 December 2026

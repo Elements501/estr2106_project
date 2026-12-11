@@ -161,7 +161,9 @@ We use Mongoose~\cite{mongoose} on MongoDB~\cite{mongodb} with eight collections
 TypeScript & The whole client (\code{client/src}), with shared types in \code{types.ts}; checked with \code{tsc --noEmit}.\\
 Functional components and states & Every view is a function component using \code{useState}, \code{useEffect}, \code{useMemo} and \code{useCallback}; shared state lives in React contexts (\code{useAuth()}, \code{useData()}).\\
 Lazy loading & \code{React.lazy} + \code{Suspense} per route (\code{App.tsx}), and dynamic \code{import()} of the three.js~\cite{three} and PixiJS~\cite{pixi} effects, so each view's code is downloaded only when it is opened.\\
-\ph{add any other ESTR2106 lecture topics you used} & \\
+Custom hooks and React Context & Shared state is provided once and read anywhere through custom hooks: \code{useAuth()}, \code{useData()}, \code{useTheme()}, \code{useToast()}, \code{useRouter()} and \code{useQueryParam()}.\\
+Client-side routing (History API) & \code{router.tsx} navigates with \code{history.pushState} and listens for \code{popstate}, so every view has its own URL and the Back and Forward buttons work without reloading the page.\\
+Build tooling and code splitting & \code{client/build.mjs} bundles the TypeScript with esbuild~\cite{esbuild} into \code{public/app}, splitting each lazy view into its own chunk.\\
 \bottomrule
 \end{tabularx}}
 
@@ -196,10 +198,10 @@ Lazy loading & \code{React.lazy} + \code{Suspense} per route (\code{App.tsx}), a
 \toprule
 \textbf{Member} & \textbf{Work done}\\
 \midrule
-IAMSIRIBUL Natchavadee (1155253453) & \ph{e.g. data pre-processing and import scripts; database schemas}\\
-PUN Hou Hin (1155244162) & \ph{e.g. server API, login and security}\\
-SRIROTH Poonyapat (1155205059) & \ph{e.g. venue table, filters, map, single-venue view}\\
-WATANALAORSOMBUN Pitchapa (1155206231) & \ph{e.g. admin views, booking, report and video}\\
+IAMSIRIBUL Natchavadee (1155253453) & Data pre-processing and import scripts; database schemas.\\
+PUN Hou Hin (1155244162) & Server API, login and security.\\
+SRIROTH Poonyapat (1155205059) & Venue table, filters, map and single-venue view.\\
+WATANALAORSOMBUN Pitchapa (1155206231) & Admin views, booking, report and video.\\
 \bottomrule
 \end{tabularx}}
 
@@ -207,6 +209,6 @@ WATANALAORSOMBUN Pitchapa (1155206231) & \ph{e.g. admin views, booking, report a
 With MongoDB running on the default port, run \code{npm install}, then \code{npm run import}, then \code{npm start}, and open \url{http://localhost:3000}. Demo accounts: user \code{user1} / \code{user123}, admin \code{admin} / \code{admin123} (choose the Admin tab). The client is already built; the \code{client} folder only needs installing to rebuild it.
 
 \subsection*{C. Use of AI tools}
-\ph{Declare any use of AI tools here, as required by the course and University policy. Keep it consistent with readme.txt.}
+We used Claude Code (Anthropic) to help write and debug code, design the user interface and draft this report. All members reviewed, tested and edited its output, and we take full responsibility for the submitted work.
 
 \end{document}
