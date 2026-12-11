@@ -30,7 +30,7 @@
 
 \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
 \newcommand{\ph}[1]{\hl{[#1]}}             % placeholder for the group to fill in
-\newcommand{\tablefont}{\small\setstretch{1.05}}
+\newcommand{\tablefont}{}  % tables use the body text: 11pt, 1.5 line spacing
 
 % \shot{file}{height}{what to capture}: the screenshot if screenshots/<file> exists,
 % otherwise a dashed placeholder box of the same height (so the page count stays honest)
@@ -65,7 +65,7 @@ Each view has its own URL, so the Back button works.
 \end{figure}
 
 \section{Video Link}
-\textbf{Video:} \ph{paste the YouTube or CUHK OneDrive link here}
+\textbf{Video:} \url{https://youtu.be/_CoknscZtQo}
 
 The video starts with the source code (\code{server/}, \code{scripts/}, \code{client/src/}). It then goes through the features in this order: logging in as a user, the venue table and its sorting, the filters, the map, a single venue with its comments, favourites, events with likes and bookings, the lucky draw, weather, feedback, the theme switch and the phone layout. Last, it logs in as admin for event, user and venue CRUD, the attendee lists and the feedback inbox.
 
@@ -171,7 +171,7 @@ Build tooling and code splitting & \code{client/build.mjs} bundles the TypeScrip
 {\renewcommand{\section}[2]{}% the bibliography's own unnumbered heading is replaced by the numbered one above
 \begin{thebibliography}{99}
 \setlength{\itemsep}{0pt}
-{\small\setstretch{1.05}
+{%
 \bibitem{express} OpenJS Foundation, ``Express,'' version 4. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://expressjs.com}
 \bibitem{mongoose} Automattic, ``Mongoose.'' Accessed: Dec. 10, 2026. [Online]. Available: \url{https://mongoosejs.com}
 \bibitem{react} Meta Platforms, Inc., ``React,'' version 19. Accessed: Dec. 10, 2026. [Online]. Available: \url{https://react.dev}
